@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, Loader2, Search as SearchIcon, ArrowLeft } from 'lucide-react';
+import { Sparkles, Search as SearchIcon, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import SearchBar from '@/components/comparison/SearchBar';
 import BookSelector from '@/components/comparison/BookSelector';

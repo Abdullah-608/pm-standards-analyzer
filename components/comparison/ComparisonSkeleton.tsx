@@ -1,7 +1,5 @@
 'use client';
 
-import { motion } from 'framer-motion';
-
 export default function ComparisonSkeleton() {
   return (
     <div className="space-y-8 animate-pulse">

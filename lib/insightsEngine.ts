@@ -44,7 +44,7 @@ async function callGeminiWithRetry(
   prompt: string,
   maxRetries: number = 3,
   delayMs: number = 2000
-): Promise<any> {
+): Promise<{ candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> }> {
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
       const requestBody = {
