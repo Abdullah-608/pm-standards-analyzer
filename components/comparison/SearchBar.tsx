@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, memo } from 'react';
+import { useState, useEffect, useRef, memo, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, X } from 'lucide-react';
 
@@ -18,10 +18,10 @@ const SearchBar = memo(function SearchBar({ allKeywords, onSearch, placeholder }
   const inputRef = useRef<HTMLInputElement>(null);
   const suggestionsRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  // Memoize filtered suggestions to prevent infinite loops
+  const filteredSuggestions = useMemo(() => {
     if (query.length < 2) {
-      setSuggestions([]);
-      return;
+      return [];
     }
 
     const queryLower = query.toLowerCase().trim();
@@ -36,8 +36,13 @@ const SearchBar = memo(function SearchBar({ allKeywords, onSearch, placeholder }
       ? [exactMatch, ...prefixMatches.filter(kw => kw !== exactMatch), ...containsMatches]
       : [...prefixMatches, ...containsMatches];
 
-    setSuggestions(results.slice(0, 15));
+    return results.slice(0, 15);
   }, [query, allKeywords]);
+
+  // Update suggestions only when filtered results change
+  useEffect(() => {
+    setSuggestions(filteredSuggestions);
+  }, [filteredSuggestions]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setQuery(e.target.value);
