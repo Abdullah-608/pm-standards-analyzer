@@ -1,0 +1,245 @@
+'use client';
+
+import { useState, useMemo, useEffect } from 'react';
+import { Document, Page, pdfjs } from 'react-pdf';
+import type { PDFDocumentProxy } from 'pdfjs-dist';
+import 'react-pdf/dist/Page/AnnotationLayer.css';
+import 'react-pdf/dist/Page/TextLayer.css';
+
+// Configure PDF.js worker - using local file
+pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+
+interface PDFViewerProps {
+  pdfUrl: string;
+  searchText: string;
+  onNavigateNext?: () => void;
+  onNavigatePrev?: () => void;
+  currentPage?: number;
+  onPageChange?: (page: number) => void;
+  onLoadComplete?: (numPages: number) => void;
+  onSearchComplete?: (matchingPages: number[]) => void;
+}
+
+export default function PDFViewer({ 
+  pdfUrl, 
+  searchText,
+  currentPage = 1,
+  onPageChange,
+  onLoadComplete,
+  onSearchComplete
+}: PDFViewerProps) {
+  const [numPages, setNumPages] = useState<number>(0);
+  const [scale, setScale] = useState<number>(0.7); // Default 70% zoom
+  const [pdfDocument, setPdfDocument] = useState<PDFDocumentProxy | null>(null);
+
+  // Memoize options to prevent unnecessary reloads
+  const documentOptions = useMemo(() => ({
+    cMapUrl: 'https://unpkg.com/pdfjs-dist@5.3.93/cmaps/',
+    cMapPacked: true,
+  }), []);
+
+  function onDocumentLoadSuccess({ numPages }: { numPages: number }) {
+    setNumPages(numPages);
+    if (onLoadComplete) {
+      onLoadComplete(numPages);
+    }
+  }
+
+  async function onDocumentLoad(pdf: PDFDocumentProxy) {
+    setPdfDocument(pdf);
+  }
+
+  // Search all pages when searchText changes
+  async function searchPDF(searchTerm: string) {
+    if (!pdfDocument || !searchTerm || !onSearchComplete) return;
+    
+    const matchingPages: number[] = [];
+    const normalizedSearch = searchTerm.toLowerCase();
+
+    for (let pageNum = 1; pageNum <= numPages; pageNum++) {
+      try {
+        const page = await pdfDocument.getPage(pageNum);
+        const textContent = await page.getTextContent();
+        const pageText = textContent.items
+          .map((item) => (item as {str: string}).str)
+          .join(' ')
+          .toLowerCase();
+
+        if (pageText.includes(normalizedSearch)) {
+          matchingPages.push(pageNum);
+        }
+      } catch (error) {
+        console.error(`Error searching page ${pageNum}:`, error);
+      }
+    }
+
+    onSearchComplete(matchingPages);
+  }
+
+  // Trigger search when searchText changes
+  useEffect(() => {
+    if (searchText && pdfDocument && numPages > 0) {
+      searchPDF(searchText);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchText, pdfDocument, numPages]);
+
+  const handleItemClick = ({ pageNumber }: { pageNumber: string | number }) => {
+    const page = typeof pageNumber === 'string' ? parseInt(pageNumber) : pageNumber;
+    if (onPageChange) {
+      onPageChange(page);
+    }
+  };
+
+  const goToPreviousPage = () => {
+    const newPage = Math.max(1, currentPage - 1);
+    if (onPageChange) onPageChange(newPage);
+  };
+
+  const goToNextPage = () => {
+    const newPage = Math.min(numPages, currentPage + 1);
+    if (onPageChange) onPageChange(newPage);
+  };
+
+  const zoomIn = () => {
+    setScale(prev => Math.min(2.0, prev + 0.1));
+  };
+
+  const zoomOut = () => {
+    setScale(prev => Math.max(0.3, prev - 0.1));
+  };
+
+  // Simplified text renderer for search highlighting
+  const customTextRenderer = (textItem: { str: string }) => {
+    if (!searchText) return textItem.str;
+    
+    const text = textItem.str;
+    const searchLower = searchText.toLowerCase();
+    const textLower = text.toLowerCase();
+    
+    if (!textLower.includes(searchLower)) return text;
+    
+    // Simple highlighting - avoid complex regex
+    const index = textLower.indexOf(searchLower);
+    if (index === -1) return text;
+    
+    const before = text.substring(0, index);
+    const match = text.substring(index, index + searchText.length);
+    const after = text.substring(index + searchText.length);
+    
+    return `${before}<mark style="background-color: #fef08a; padding: 2px; border-radius: 2px;">${match}</mark>${after}`;
+  };
+
+  return (
+    <div className="h-full flex flex-col bg-stone-200 dark:bg-stone-900">
+      {/* Simple Page Navigation */}
+      <div className="bg-stone-100 dark:bg-stone-800 px-4 py-3 border-b border-stone-300 dark:border-stone-700 flex items-center justify-center gap-4 flex-shrink-0">
+        <button
+          onClick={goToPreviousPage}
+          disabled={currentPage <= 1}
+          className="p-2 hover:bg-stone-200 dark:hover:bg-stone-700 rounded-lg disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+          title="Previous page"
+        >
+          <svg className="w-5 h-5 text-stone-700 dark:text-stone-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+        
+        <div className="flex items-center gap-2 bg-white dark:bg-stone-700 px-3 py-2 rounded-lg border border-stone-300 dark:border-stone-600">
+          <span className="text-sm text-stone-700 dark:text-stone-300">Page</span>
+          <input
+            type="number"
+            min="1"
+            max={numPages}
+            value={currentPage}
+            onChange={(e) => {
+              const page = parseInt(e.target.value) || 1;
+              if (onPageChange) {
+                onPageChange(Math.max(1, Math.min(numPages, page)));
+              }
+            }}
+            className="w-16 text-center bg-transparent border-none text-sm text-stone-800 dark:text-stone-100 font-medium focus:outline-none focus:ring-2 focus:ring-stone-500 rounded px-1"
+          />
+          <span className="text-sm text-stone-500 dark:text-stone-400">of {numPages}</span>
+        </div>
+        
+        <button
+          onClick={goToNextPage}
+          disabled={currentPage >= numPages}
+          className="p-2 hover:bg-stone-200 dark:hover:bg-stone-700 rounded-lg disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+          title="Next page"
+        >
+          <svg className="w-5 h-5 text-stone-700 dark:text-stone-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+
+        <div className="h-6 w-px bg-stone-300 dark:bg-stone-600"></div>
+
+        {/* Zoom controls */}
+        <button
+          onClick={zoomOut}
+          className="p-2 hover:bg-stone-200 dark:hover:bg-stone-700 rounded-lg transition-colors"
+          title="Zoom out"
+        >
+          <svg className="w-5 h-5 text-stone-700 dark:text-stone-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7h4" />
+          </svg>
+        </button>
+        <span className="text-sm text-stone-700 dark:text-stone-300 font-medium">
+          {Math.round(scale * 100)}%
+        </span>
+        <button
+          onClick={zoomIn}
+          className="p-2 hover:bg-stone-200 dark:hover:bg-stone-700 rounded-lg transition-colors"
+          title="Zoom in"
+        >
+          <svg className="w-5 h-5 text-stone-700 dark:text-stone-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m3-3H7" />
+          </svg>
+        </button>
+      </div>
+
+      {/* PDF Document - Single Page */}
+      <div className="flex-1 overflow-y-auto overflow-x-auto bg-stone-200 dark:bg-stone-900 p-4" style={{ height: 'calc(100vh - 250px)' }}>
+        <div className="flex justify-center min-h-full">
+        <Document
+          file={pdfUrl}
+          onLoadSuccess={(pdf) => {
+            onDocumentLoadSuccess(pdf);
+            // @ts-expect-error - Type conflict between react-pdf and pdfjs-dist versions
+            onDocumentLoad(pdf);
+          }}
+          onItemClick={handleItemClick}
+          options={documentOptions}
+          loading={
+            <div className="text-center py-20">
+              <div className="animate-spin w-12 h-12 border-4 border-stone-600 border-t-transparent rounded-full mx-auto mb-4"></div>
+              <p className="text-stone-600 dark:text-stone-300">Loading PDF...</p>
+            </div>
+          }
+          error={
+            <div className="text-center py-20 bg-white dark:bg-stone-800 p-8 rounded-lg shadow-lg">
+              <svg className="w-16 h-16 text-red-500 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <p className="text-red-600 dark:text-red-400 mb-2 font-semibold">Failed to load PDF</p>
+              <p className="text-stone-600 dark:text-stone-300 text-sm">Please refresh the page or try another book</p>
+            </div>
+          }
+        >
+          <Page
+            pageNumber={currentPage}
+            scale={scale}
+            renderTextLayer={true}
+            renderAnnotationLayer={true}
+            customTextRenderer={searchText ? customTextRenderer : undefined}
+            className="shadow-2xl max-w-full"
+            width={Math.min(window.innerWidth * 0.9, 1200)}
+          />
+        </Document>
+        </div>
+      </div>
+    </div>
+  );
+}
