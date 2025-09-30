@@ -32,6 +32,25 @@ export default function PDFViewer({
   const [scale, setScale] = useState<number>(0.5); // Default 50% zoom for faster loading
   const [pdfDocument, setPdfDocument] = useState<PDFDocumentProxy | null>(null);
   const [loadProgress, setLoadProgress] = useState<number>(0);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Cleanup on unmount - stop loading PDF
+  useEffect(() => {
+    return () => {
+      if (pdfDocument) {
+        pdfDocument.cleanup();
+        pdfDocument.destroy();
+      }
+    };
+  }, [pdfDocument]);
+
+  // Reset states when pdfUrl changes (switching books)
+  useEffect(() => {
+    setIsLoading(true);
+    setLoadProgress(0);
+    setNumPages(0);
+    setPdfDocument(null);
+  }, [pdfUrl]);
 
   // Memoize options to prevent unnecessary reloads - optimized for speed
   const documentOptions = useMemo(() => ({
@@ -45,6 +64,8 @@ export default function PDFViewer({
 
   function onDocumentLoadSuccess({ numPages }: { numPages: number }) {
     setNumPages(numPages);
+    setIsLoading(false);
+    setLoadProgress(100);
     if (onLoadComplete) {
       onLoadComplete(numPages);
     }
@@ -53,6 +74,16 @@ export default function PDFViewer({
   async function onDocumentLoad(pdf: PDFDocumentProxy) {
     setPdfDocument(pdf);
   }
+
+  // Download PDF handler
+  const handleDownloadPDF = () => {
+    const link = document.createElement('a');
+    link.href = pdfUrl;
+    link.download = pdfUrl.split('/').pop() || 'document.pdf';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   // Search all pages when searchText changes
   async function searchPDF(searchTerm: string) {
@@ -202,6 +233,20 @@ export default function PDFViewer({
           <svg className="w-5 h-5 text-stone-700 dark:text-stone-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m3-3H7" />
           </svg>
+        </button>
+
+        <div className="h-6 w-px bg-stone-300 dark:bg-stone-600 ml-2"></div>
+
+        {/* Download PDF button */}
+        <button
+          onClick={handleDownloadPDF}
+          className="flex items-center gap-2 px-3 py-2 bg-stone-700 hover:bg-stone-800 dark:bg-stone-600 dark:hover:bg-stone-500 text-white rounded-lg transition-colors text-sm font-medium ml-2"
+          title="Download PDF"
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          Download
         </button>
       </div>
 
