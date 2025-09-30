@@ -37,6 +37,7 @@ export default function ViewerPage() {
   const standardId = book?.category.toLowerCase() || '';
   const { data: structuredContent } = useStandard(standardId);
   const [viewMode, setViewMode] = useState<'structured' | 'pdf'>('structured');
+  const [pdfLoaded, setPdfLoaded] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [searchInput, setSearchInput] = useState('');
   const [activeSearch, setActiveSearch] = useState('');
@@ -290,26 +291,35 @@ export default function ViewerPage() {
                     ? 'bg-stone-600 text-white'
                     : 'text-stone-700 dark:text-stone-300 hover:bg-stone-300 dark:hover:bg-stone-600'
                 }`}
-                title="Structured content view"
+                title="Structured content view - Fast loading"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
                 <span className="hidden md:inline">Structured</span>
+                {viewMode === 'structured' && (
+                  <span className="ml-1 px-1.5 py-0.5 bg-green-500 text-white text-xs rounded">Fast</span>
+                )}
               </button>
               <button
-                onClick={() => setViewMode('pdf')}
+                onClick={() => {
+                  setViewMode('pdf');
+                  setPdfLoaded(true); // Only load PDF when user clicks
+                }}
                 className={`px-4 py-2 rounded-md transition-colors flex items-center gap-2 ${
                   viewMode === 'pdf'
                     ? 'bg-stone-600 text-white'
                     : 'text-stone-700 dark:text-stone-300 hover:bg-stone-300 dark:hover:bg-stone-600'
                 }`}
-                title="PDF view"
+                title="PDF view - May take time to load"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
                 </svg>
                 <span className="hidden md:inline">PDF</span>
+                {!pdfLoaded && viewMode !== 'pdf' && (
+                  <span className="ml-1 px-1.5 py-0.5 bg-amber-500 text-white text-xs rounded">Slow</span>
+                )}
               </button>
             </div>
 
@@ -369,21 +379,43 @@ export default function ViewerPage() {
 
             {/* PDF Viewer - Main Content */}
             <div className="flex-1 h-full overflow-hidden">
-              <PDFViewer 
-                pdfUrl={pdfPath} 
-                searchText={activeSearch}
-                currentPage={currentPage}
-                onPageChange={setCurrentPage}
-                onLoadComplete={() => {}}
-                onSearchComplete={(pages) => {
-                  setMatchingPages(pages);
-                  setIsSearching(false);
-                  if (pages.length > 0) {
-                    setCurrentPage(pages[0]);
-                    setCurrentMatchIndex(0);
-                  }
-                }}
-              />
+              {pdfLoaded ? (
+                <PDFViewer 
+                  pdfUrl={pdfPath} 
+                  searchText={activeSearch}
+                  currentPage={currentPage}
+                  onPageChange={setCurrentPage}
+                  onLoadComplete={() => {}}
+                  onSearchComplete={(pages) => {
+                    setMatchingPages(pages);
+                    setIsSearching(false);
+                    if (pages.length > 0) {
+                      setCurrentPage(pages[0]);
+                      setCurrentMatchIndex(0);
+                    }
+                  }}
+                />
+              ) : (
+                <div className="flex items-center justify-center h-full bg-stone-100 dark:bg-stone-900">
+                  <div className="text-center max-w-md p-8">
+                    <svg className="w-20 h-20 text-stone-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                    </svg>
+                    <h3 className="text-xl font-bold text-stone-800 dark:text-stone-100 mb-2">
+                      PDF Not Loaded Yet
+                    </h3>
+                    <p className="text-stone-600 dark:text-stone-400 mb-6">
+                      Switch to Structured view for instant access, or click PDF button again to load the PDF viewer.
+                    </p>
+                    <button
+                      onClick={() => setPdfLoaded(true)}
+                      className="px-6 py-3 bg-stone-600 text-white rounded-lg hover:bg-stone-700 transition-colors font-medium"
+                    >
+                      Load PDF Now
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}
