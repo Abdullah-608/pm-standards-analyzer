@@ -29,13 +29,18 @@ export default function PDFViewer({
   onSearchComplete
 }: PDFViewerProps) {
   const [numPages, setNumPages] = useState<number>(0);
-  const [scale, setScale] = useState<number>(0.7); // Default 70% zoom
+  const [scale, setScale] = useState<number>(0.5); // Default 50% zoom for faster loading
   const [pdfDocument, setPdfDocument] = useState<PDFDocumentProxy | null>(null);
+  const [loadProgress, setLoadProgress] = useState<number>(0);
 
-  // Memoize options to prevent unnecessary reloads
+  // Memoize options to prevent unnecessary reloads - optimized for speed
   const documentOptions = useMemo(() => ({
     cMapUrl: 'https://unpkg.com/pdfjs-dist@5.3.93/cmaps/',
     cMapPacked: true,
+    standardFontDataUrl: 'https://unpkg.com/pdfjs-dist@5.3.93/standard_fonts/',
+    disableAutoFetch: false, // Allow progressive loading
+    disableStream: false, // Enable streaming for large files
+    disableRange: false, // Enable range requests for chunked loading
   }), []);
 
   function onDocumentLoadSuccess({ numPages }: { numPages: number }) {
@@ -209,13 +214,29 @@ export default function PDFViewer({
             onDocumentLoadSuccess(pdf);
             // @ts-expect-error - Type conflict between react-pdf and pdfjs-dist versions
             onDocumentLoad(pdf);
+            setLoadProgress(100);
+          }}
+          onLoadProgress={({ loaded, total }) => {
+            const percent = Math.round((loaded / total) * 100);
+            setLoadProgress(percent);
           }}
           onItemClick={handleItemClick}
           options={documentOptions}
           loading={
             <div className="text-center py-20">
-              <div className="animate-spin w-12 h-12 border-4 border-stone-600 border-t-transparent rounded-full mx-auto mb-4"></div>
-              <p className="text-stone-600 dark:text-stone-300">Loading PDF...</p>
+              <div className="animate-spin w-16 h-16 border-4 border-stone-600 border-t-transparent rounded-full mx-auto mb-4"></div>
+              <p className="text-stone-600 dark:text-stone-300 font-semibold text-lg mb-2">
+                Loading PDF... {loadProgress > 0 && `${loadProgress}%`}
+              </p>
+              <div className="w-64 h-2 bg-stone-300 dark:bg-stone-700 rounded-full mx-auto overflow-hidden">
+                <div 
+                  className="h-full bg-gradient-to-r from-stone-600 to-stone-800 transition-all duration-300"
+                  style={{ width: `${loadProgress}%` }}
+                />
+              </div>
+              <p className="text-xs text-stone-500 dark:text-stone-400 mt-4">
+                Large files may take a minute. Please wait...
+              </p>
             </div>
           }
           error={
@@ -233,9 +254,16 @@ export default function PDFViewer({
             scale={scale}
             renderTextLayer={true}
             renderAnnotationLayer={true}
+            renderMode="canvas"
             customTextRenderer={searchText ? customTextRenderer : undefined}
             className="shadow-2xl max-w-full"
             width={Math.min(window.innerWidth * 0.9, 1200)}
+            loading={
+              <div className="flex items-center justify-center py-10">
+                <div className="animate-spin w-8 h-8 border-4 border-stone-600 border-t-transparent rounded-full"></div>
+                <p className="ml-3 text-sm text-stone-600 dark:text-stone-400">Rendering page {currentPage}...</p>
+              </div>
+            }
           />
         </Document>
         </div>

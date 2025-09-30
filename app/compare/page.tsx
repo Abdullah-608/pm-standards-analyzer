@@ -8,14 +8,14 @@ import SearchBar from '@/components/comparison/SearchBar';
 import BookSelector from '@/components/comparison/BookSelector';
 import ComparisonResults from '@/components/comparison/ComparisonResults';
 import ComparisonSkeleton from '@/components/comparison/ComparisonSkeleton';
-import type { StructuredStandard } from '@/types/standards';
 import { extractKeywords, searchSections } from '@/lib/searchUtils';
 import { compareWithGemini, type GeminiComparison } from '@/lib/geminiApi';
 import type { SearchResult } from '@/lib/searchUtils';
 import { getMergedTopics, getTopTopics } from '@/lib/popularTopics';
+import { useAllStandards } from '@/lib/hooks/useStandardsData';
 
 export default function ComparePage() {
-  const [standards, setStandards] = useState<StructuredStandard[]>([]);
+  const { data: standards, isLoading: isLoadingStandards, isError: hasError } = useAllStandards();
   const [allKeywords, setAllKeywords] = useState<string[]>([]);
   const [selectedBooks, setSelectedBooks] = useState<string[]>(['pmbok', 'prince2', 'iso21500']);
   const [searchQuery, setSearchQuery] = useState('');
@@ -23,43 +23,24 @@ export default function ComparePage() {
   const [comparison, setComparison] = useState<GeminiComparison | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Load JSON data
+  // Extract keywords when standards are loaded
   useEffect(() => {
-    const loadStandards = async () => {
-      try {
-        const cacheBuster = Date.now();
-        const [pmbok, prince2, iso] = await Promise.all([
-          fetch(`/data/content/pmbok.json?v=${cacheBuster}`).then(r => r.json()),
-          fetch(`/data/content/prince2.json?v=${cacheBuster}`).then(r => r.json()),
-          fetch(`/data/content/iso.json?v=${cacheBuster}`).then(r => r.json()),
-        ]);
-        
-        setStandards([pmbok, prince2, iso]);
-        
-        // Extract all keywords for autocomplete
-        const pmbokKeywords = extractKeywords(pmbok);
-        const prince2Keywords = extractKeywords(prince2);
-        const isoKeywords = extractKeywords(iso);
-        
-        const extractedKeywords = Array.from(new Set([
-          ...pmbokKeywords,
-          ...prince2Keywords,
-          ...isoKeywords,
-        ]));
-        
-        // Merge with popular PM topics for better suggestions
-        const mergedTopics = getMergedTopics(extractedKeywords);
-        
-        setAllKeywords(mergedTopics);
-        console.log(`✅ Loaded ${mergedTopics.length} search topics (${extractedKeywords.length} from content + popular topics)`);
-      } catch (error) {
-        console.error('❌ Error loading standards:', error);
-        setError('Failed to load standards data');
-      }
-    };
+    if (standards && standards.length > 0) {
+      const allExtractedKeywords = standards.flatMap(std => extractKeywords(std));
+      const uniqueKeywords = Array.from(new Set(allExtractedKeywords));
+      const mergedTopics = getMergedTopics(uniqueKeywords);
+      
+      setAllKeywords(mergedTopics);
+      console.log(`✅ Loaded ${mergedTopics.length} search topics (${uniqueKeywords.length} from content + popular topics)`);
+    }
+  }, [standards]);
 
-    loadStandards();
-  }, []);
+  // Handle loading error
+  useEffect(() => {
+    if (hasError) {
+      setError('Failed to load standards data. Please refresh the page.');
+    }
+  }, [hasError]);
 
   const handleToggleBook = useCallback((bookId: string) => {
     setSelectedBooks(prev => {
@@ -76,6 +57,11 @@ export default function ComparePage() {
       if (selectedBooks.length < 2) {
         setError('Please select at least 2 standards to compare');
       }
+      return;
+    }
+
+    if (!standards || standards.length === 0) {
+      setError('Standards data is still loading. Please wait...');
       return;
     }
 
@@ -215,8 +201,27 @@ export default function ComparePage() {
           <ComparisonResults comparison={comparison} query={searchQuery} />
         )}
 
+        {/* Loading State */}
+        {isLoadingStandards && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="text-center py-20 bg-white dark:bg-stone-800 rounded-xl border-2 border-stone-300 dark:border-stone-700 shadow-lg"
+          >
+            <div className="inline-flex items-center justify-center w-20 h-20 bg-stone-200 dark:bg-stone-700 rounded-full mb-6 animate-pulse">
+              <Sparkles className="w-10 h-10 text-stone-600 dark:text-stone-300" />
+            </div>
+            <h3 className="text-2xl font-bold text-stone-800 dark:text-stone-100 mb-3">
+              Loading Standards...
+            </h3>
+            <p className="text-stone-600 dark:text-stone-400">
+              Preparing PMBOK, PRINCE2, and ISO data for comparison
+            </p>
+          </motion.div>
+        )}
+
         {/* Empty State */}
-        {!comparison && !isComparing && !error && (
+        {!comparison && !isComparing && !error && !isLoadingStandards && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

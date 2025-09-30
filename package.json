@@ -13,6 +13,7 @@
     "extract-all-books": "node scripts/extractPMBOK.js && node scripts/extractPRINCE2.js && node scripts/extractISO.js && node scripts/deduplicateJSON.js"
   },
   "dependencies": {
+    "@tanstack/react-query": "^5.90.2",
     "framer-motion": "^12.23.22",
     "html2canvas": "^1.4.1",
     "jspdf": "^3.0.3",

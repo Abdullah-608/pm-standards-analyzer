@@ -7,9 +7,10 @@ import TableOfContents from '@/components/TableOfContents';
 import { books } from '@/lib/books';
 import { addToRecentlyViewed } from '@/lib/storage';
 import { allStandards, type StandardMetadata } from '@/lib/standardsMetadata';
-import { allStructuredStandards, type StructuredStandard } from '@/lib/structuredContent';
+// StructuredStandard type imported from useStandard hook
 import StructuredContentViewer from '@/components/StructuredContentViewer';
 import Toast from '@/components/Toast';
+import { useStandard } from '@/lib/hooks/useStandardsData';
 
 // Dynamically import PDFViewer to avoid SSR issues
 const PDFViewer = dynamic(() => import('@/components/PDFViewer'), {
@@ -31,7 +32,10 @@ export default function ViewerPage() {
   
   const [book, setBook] = useState<typeof books[0] | null>(null);
   const [metadata, setMetadata] = useState<StandardMetadata | null>(null);
-  const [structuredContent, setStructuredContent] = useState<StructuredStandard | null>(null);
+  
+  // Use TanStack Query for structured content
+  const standardId = book?.category.toLowerCase() || '';
+  const { data: structuredContent } = useStandard(standardId);
   const [viewMode, setViewMode] = useState<'structured' | 'pdf'>('structured');
   const [currentPage, setCurrentPage] = useState(1);
   const [searchInput, setSearchInput] = useState('');
@@ -62,38 +66,7 @@ export default function ViewerPage() {
       setMetadata(foundMetadata);
     }
 
-    // Try to load JSON content first, fallback to hardcoded
-    const loadContent = async () => {
-      try {
-        // Add cache-busting parameter
-        const cacheBuster = Date.now();
-        const response = await fetch(`/data/content/${foundBook.category.toLowerCase()}.json?v=${cacheBuster}`);
-        if (response.ok) {
-          const jsonContent = await response.json();
-          console.log('✅ Loaded JSON content:', jsonContent.title);
-          console.log('   Chapters:', jsonContent.chapters.length);
-          console.log('   First chapter:', jsonContent.chapters[0]?.title);
-          console.log('   Sections in first:', jsonContent.chapters[0]?.sections?.length || 0);
-          setStructuredContent(jsonContent);
-        } else {
-          console.warn('❌ JSON not found, using fallback');
-          // Fallback to hardcoded content
-          const foundContent = allStructuredStandards.find(s => s.id === foundBook.category.toLowerCase());
-          if (foundContent) {
-            setStructuredContent(foundContent);
-          }
-        }
-      } catch (error) {
-        console.error('❌ Error loading JSON:', error);
-        // Fallback to hardcoded content
-        const foundContent = allStructuredStandards.find(s => s.id === foundBook.category.toLowerCase());
-        if (foundContent) {
-          setStructuredContent(foundContent);
-        }
-      }
-    };
-    
-    loadContent();
+    // Structured content is now loaded via TanStack Query hook
 
     // Handle deep linking - check URL parameters for section/page
     const section = searchParams.get('section');
