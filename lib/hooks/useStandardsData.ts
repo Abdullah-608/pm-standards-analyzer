@@ -41,25 +41,31 @@ export function useAllStandards() {
     })),
   });
   
+  // Extract data for dependency tracking
+  const queryData = queries.map(q => q.data);
+  const queryLoading = queries.map(q => q.isLoading);
+  const queryError = queries.map(q => q.isError);
+  const queryErrors = queries.map(q => q.error);
+  
   // Memoize the data array to prevent unnecessary re-renders
   const data = useMemo(() => {
-    return queries.map(q => q.data).filter(Boolean) as StructuredStandard[];
-  }, [queries.map(q => q.data).join(',')]);
+    return queryData.filter(Boolean) as StructuredStandard[];
+  }, [queryData]);
   
   // Memoize the loading state
   const isLoading = useMemo(() => {
-    return queries.some(q => q.isLoading);
-  }, [queries.map(q => q.isLoading).join(',')]);
+    return queryLoading.some(loading => loading);
+  }, [queryLoading]);
   
   // Memoize the error state
   const isError = useMemo(() => {
-    return queries.some(q => q.isError);
-  }, [queries.map(q => q.isError).join(',')]);
+    return queryError.some(error => error);
+  }, [queryError]);
   
   // Memoize the errors array
   const errors = useMemo(() => {
-    return queries.map(q => q.error).filter(Boolean);
-  }, [queries.map(q => q.error).join(',')]);
+    return queryErrors.filter(Boolean);
+  }, [queryErrors]);
   
   return {
     data,
@@ -81,25 +87,31 @@ export function useMultipleStandards(ids: string[]) {
     })),
   });
   
+  // Extract data for dependency tracking
+  const queryData = queries.map(q => q.data);
+  const queryLoading = queries.map(q => q.isLoading);
+  const queryError = queries.map(q => q.isError);
+  const queryErrors = queries.map(q => q.error);
+  
   // Memoize the data array to prevent unnecessary re-renders
   const data = useMemo(() => {
-    return queries.map(q => q.data).filter(Boolean) as StructuredStandard[];
-  }, [queries.map(q => q.data).join(',')]);
+    return queryData.filter(Boolean) as StructuredStandard[];
+  }, [queryData]);
   
   // Memoize the loading state
   const isLoading = useMemo(() => {
-    return queries.some(q => q.isLoading);
-  }, [queries.map(q => q.isLoading).join(',')]);
+    return queryLoading.some(loading => loading);
+  }, [queryLoading]);
   
   // Memoize the error state
   const isError = useMemo(() => {
-    return queries.some(q => q.isError);
-  }, [queries.map(q => q.isError).join(',')]);
+    return queryError.some(error => error);
+  }, [queryError]);
   
   // Memoize the errors array
   const errors = useMemo(() => {
-    return queries.map(q => q.error).filter(Boolean);
-  }, [queries.map(q => q.error).join(',')]);
+    return queryErrors.filter(Boolean);
+  }, [queryErrors]);
   
   return {
     data,

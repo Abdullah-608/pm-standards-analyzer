@@ -32,7 +32,7 @@ export default function PDFViewer({
   const [scale, setScale] = useState<number>(0.5); // Default 50% zoom for faster loading
   const [pdfDocument, setPdfDocument] = useState<PDFDocumentProxy | null>(null);
   const [loadProgress, setLoadProgress] = useState<number>(0);
-  const [isLoading, setIsLoading] = useState(true);
+  const [, setIsLoading] = useState(true);
   const [abortController, setAbortController] = useState<AbortController | null>(null);
 
   // Cleanup on unmount - stop loading PDF and cancel any ongoing operations
@@ -71,7 +71,7 @@ export default function PDFViewer({
     // Create new abort controller for new PDF
     const newAbortController = new AbortController();
     setAbortController(newAbortController);
-  }, [pdfUrl]);
+  }, [pdfUrl, abortController]);
 
   // Memoize options to prevent unnecessary reloads - optimized for speed
   const documentOptions = useMemo(() => ({
@@ -131,7 +131,7 @@ export default function PDFViewer({
           matchingPages.push(pageNum);
         }
       } catch (error) {
-        if (error.name === 'AbortError') {
+        if (error instanceof Error && error.name === 'AbortError') {
           // Operation was cancelled, exit gracefully
           return;
         }

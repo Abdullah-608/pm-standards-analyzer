@@ -362,7 +362,6 @@ export default function StructuredContentViewer({
                         key={section.id}
                         section={section}
                         cardNumber={cardIndex + 1}
-                        chapterTitle={chapter.title}
                         standardName={standard.shortName}
                         isBookmarked={bookmarkedSections.has(section.id)}
                         onBookmark={() => toggleBookmark(section.id)}

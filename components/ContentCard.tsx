@@ -7,7 +7,6 @@ import type { ContentSection, ContentParagraph } from '@/lib/structuredContent';
 interface ContentCardProps {
   section: ContentSection;
   cardNumber: number;
-  chapterTitle: string;
   standardName: string;
   isBookmarked?: boolean;
   onBookmark?: () => void;
@@ -19,7 +18,6 @@ interface ContentCardProps {
 const ContentCard = memo(function ContentCard({
   section,
   cardNumber,
-  chapterTitle,
   standardName,
   isBookmarked = false,
   onBookmark,

@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MessageCircle, X, Send, FileText, Sparkles, StopCircle } from 'lucide-react';
+import { X, Send, FileText, Sparkles, StopCircle } from 'lucide-react';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -87,7 +87,7 @@ export default function AIAssistant({ currentPageText, currentPageNumber, bookTi
   // Format inline markdown (bold, italic)
   const formatInlineMarkdown = (text: string) => {
     const parts = [];
-    let currentText = text;
+    const currentText = text;
     let key = 0;
     
     // Process bold (**text**)

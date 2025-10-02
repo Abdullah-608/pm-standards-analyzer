@@ -2,11 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Lightbulb, TrendingUp, Download, Copy, Loader2, CheckCircle, AlertCircle, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Lightbulb, TrendingUp, Download, Copy, CheckCircle, AlertCircle, Sparkles } from 'lucide-react';
 import Link from 'next/link';
-import InsightsSummary from '@/components/insights/InsightsSummary';
-import RecommendationDisplay from '@/components/insights/RecommendationDisplay';
-import ProcessFlowVisualization from '@/components/insights/ProcessFlowVisualization';
 import { InsightsSkeleton } from '@/components/insights/SkeletonLoading';
 import { generateProjectRecommendation, type ProjectContext, type ProjectRecommendation } from '@/lib/insightsEngine';
 import type { StructuredStandard } from '@/types/standards';
@@ -67,28 +64,6 @@ export default function InsightsPage() {
     loadStandards();
   }, []);
 
-  const handleGenerateRecommendation = async () => {
-    if (!projectContext.type || !projectContext.scale || !projectContext.complexity) {
-      setError('Please select all project context options');
-      return;
-    }
-
-    setError(null);
-    setIsGenerating(true);
-
-    try {
-      console.log('🤖 Generating recommendations for:', projectContext);
-      const contextWithDetails = { ...projectContext, details: projectDetails };
-      const result = await generateProjectRecommendation(contextWithDetails, standards);
-      setRecommendation(result);
-      console.log('✅ Recommendations generated');
-    } catch (err) {
-      console.error('❌ Error generating recommendation:', err);
-      setError(err instanceof Error ? err.message : 'Failed to generate recommendation');
-    } finally {
-      setIsGenerating(false);
-    }
-  };
 
   const handleExportPDF = () => {
     window.print();
@@ -224,7 +199,7 @@ ${recommendation.potentialChallenges.map(c => `- ${c}`).join('\n')}
                   Welcome to AI Insights
                 </h1>
                 <p className="text-xl text-muted-foreground mb-12 max-w-2xl mx-auto">
-                  Answer a few quick questions about your project, and we'll recommend the best PM standard and processes for you
+                  Answer a few quick questions about your project, and we&apos;ll recommend the best PM standard and processes for you
                 </p>
                 <button
                   onClick={nextStep}
@@ -311,7 +286,7 @@ ${recommendation.potentialChallenges.map(c => `- ${c}`).join('\n')}
               >
                 <div className="text-center mb-12">
                   <h2 className="text-4xl font-bold text-foreground mb-4">
-                    What's the scale of your project?
+                    What&apos;s the scale of your project?
                   </h2>
                   <p className="text-lg text-muted-foreground">
                     This helps us recommend the right level of formality
