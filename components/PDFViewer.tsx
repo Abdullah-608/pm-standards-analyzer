@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Document, Page, pdfjs } from 'react-pdf';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
@@ -8,6 +8,16 @@ import 'react-pdf/dist/Page/TextLayer.css';
 
 // Configure PDF.js worker - using local file
 pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+
+// Static document options - defined outside component to prevent unnecessary rerenders
+const documentOptions = {
+  cMapUrl: 'https://unpkg.com/pdfjs-dist@5.3.93/cmaps/',
+  cMapPacked: true,
+  standardFontDataUrl: 'https://unpkg.com/pdfjs-dist@5.3.93/standard_fonts/',
+  disableAutoFetch: false, // Allow progressive loading
+  disableStream: false, // Enable streaming for large files
+  disableRange: false, // Enable range requests for chunked loading
+};
 
 interface PDFViewerProps {
   pdfUrl: string;
@@ -33,15 +43,13 @@ export default function PDFViewer({
   const [pdfDocument, setPdfDocument] = useState<PDFDocumentProxy | null>(null);
   const [loadProgress, setLoadProgress] = useState<number>(0);
   const [, setIsLoading] = useState(true);
-  const [abortController, setAbortController] = useState<AbortController | null>(null);
+  const [abortController, setAbortController] = useState<AbortController>(() => new AbortController());
 
   // Cleanup on unmount - stop loading PDF and cancel any ongoing operations
   useEffect(() => {
     return () => {
       // Cancel any ongoing operations
-      if (abortController) {
-        abortController.abort();
-      }
+      abortController.abort();
       
       // Cleanup PDF document
       if (pdfDocument) {
@@ -54,15 +62,11 @@ export default function PDFViewer({
         }
       }
     };
-  }, [pdfDocument, abortController]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pdfDocument]);
 
   // Reset states when pdfUrl changes (switching books)
   useEffect(() => {
-    // Cancel any ongoing operations when switching PDFs
-    if (abortController) {
-      abortController.abort();
-    }
-    
     setIsLoading(true);
     setLoadProgress(0);
     setNumPages(0);
@@ -71,17 +75,12 @@ export default function PDFViewer({
     // Create new abort controller for new PDF
     const newAbortController = new AbortController();
     setAbortController(newAbortController);
-  }, [pdfUrl, abortController]);
-
-  // Memoize options to prevent unnecessary reloads - optimized for speed
-  const documentOptions = useMemo(() => ({
-    cMapUrl: 'https://unpkg.com/pdfjs-dist@5.3.93/cmaps/',
-    cMapPacked: true,
-    standardFontDataUrl: 'https://unpkg.com/pdfjs-dist@5.3.93/standard_fonts/',
-    disableAutoFetch: false, // Allow progressive loading
-    disableStream: false, // Enable streaming for large files
-    disableRange: false, // Enable range requests for chunked loading
-  }), []);
+    
+    // Cleanup function to cancel operations when pdfUrl changes or component unmounts
+    return () => {
+      newAbortController.abort();
+    };
+  }, [pdfUrl]);
 
   function onDocumentLoadSuccess({ numPages }: { numPages: number }) {
     setNumPages(numPages);
@@ -108,8 +107,9 @@ export default function PDFViewer({
 
   // Search all pages when searchText changes
   async function searchPDF(searchTerm: string) {
-    if (!pdfDocument || !searchTerm || !onSearchComplete || !abortController) return;
+    if (!pdfDocument || !searchTerm || !onSearchComplete) return;
     
+    console.log('🔍 Starting search for:', searchTerm, 'across', numPages, 'pages');
     const matchingPages: number[] = [];
     const normalizedSearch = searchTerm.toLowerCase();
 
@@ -117,6 +117,7 @@ export default function PDFViewer({
       try {
         // Check if operation was aborted
         if (abortController.signal.aborted) {
+          console.log('⚠️ Search aborted at page', pageNum);
           return;
         }
 
@@ -129,10 +130,12 @@ export default function PDFViewer({
 
         if (pageText.includes(normalizedSearch)) {
           matchingPages.push(pageNum);
+          console.log('✅ Match found on page', pageNum);
         }
       } catch (error) {
         if (error instanceof Error && error.name === 'AbortError') {
           // Operation was cancelled, exit gracefully
+          console.log('⚠️ Search cancelled');
           return;
         }
         console.error(`Error searching page ${pageNum}:`, error);
@@ -141,17 +144,18 @@ export default function PDFViewer({
 
     // Only complete if not aborted
     if (!abortController.signal.aborted) {
+      console.log('✅ Search complete! Found', matchingPages.length, 'matching pages:', matchingPages);
       onSearchComplete(matchingPages);
     }
   }
 
   // Trigger search when searchText changes
   useEffect(() => {
-    if (searchText && pdfDocument && numPages > 0 && abortController) {
+    if (searchText && pdfDocument && numPages > 0) {
       searchPDF(searchText);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchText, pdfDocument, numPages, abortController]);
+  }, [searchText, pdfDocument, numPages]);
 
   const handleItemClick = ({ pageNumber }: { pageNumber: string | number }) => {
     const page = typeof pageNumber === 'string' ? parseInt(pageNumber) : pageNumber;
