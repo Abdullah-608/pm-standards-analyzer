@@ -25,9 +25,9 @@ export default function Button({
   const baseStyles = 'px-6 py-3 rounded-lg font-semibold transition-all duration-300 inline-flex items-center justify-center';
   
   const variants = {
-    primary: 'bg-gradient-to-r from-stone-700 to-stone-800 text-stone-50 hover:shadow-lg hover:shadow-stone-600/30 hover:scale-105',
-    secondary: 'bg-stone-600 text-stone-50 hover:bg-stone-500 hover:scale-105',
-    outline: 'border-2 border-stone-600 text-stone-700 dark:text-stone-400 hover:bg-stone-700 hover:text-stone-50 hover:scale-105',
+    primary: 'bg-gradient-to-r from-primary to-accent text-primary-foreground hover:shadow-lg hover:shadow-primary/30 hover:scale-105',
+    secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80 hover:scale-105',
+    outline: 'border-2 border-primary text-foreground hover:bg-primary hover:text-primary-foreground hover:scale-105',
   };
 
   const disabledStyles = 'opacity-50 cursor-not-allowed hover:scale-100';

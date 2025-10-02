@@ -26,9 +26,9 @@ const ProcessFlowVisualization = memo(function ProcessFlowVisualization({ recomm
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-white dark:bg-stone-800 rounded-xl border-2 border-stone-300 dark:border-stone-700 p-6 shadow-lg"
+      className="bg-card rounded-xl border-2 border-border p-6 shadow-lg"
     >
-      <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-100 mb-6 flex items-center gap-3 border-b-2 border-stone-300 dark:border-stone-600 pb-4">
+      <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-100 mb-6 flex items-center gap-3 border-b-2 border-primary/30 pb-4">
         <Play className="w-6 h-6" />
         Recommended Process Flow
       </h2>
@@ -36,7 +36,7 @@ const ProcessFlowVisualization = memo(function ProcessFlowVisualization({ recomm
       {/* Process Timeline */}
       <div className="relative">
         {/* Connecting Line */}
-        <div className="absolute left-8 top-12 bottom-12 w-1 bg-stone-600 hidden md:block rounded-full" />
+        <div className="absolute left-8 top-12 bottom-12 w-1 bg-primary hidden md:block rounded-full" />
 
         <div className="space-y-6">
           {phases.map((phase, idx) => (
@@ -48,7 +48,7 @@ const ProcessFlowVisualization = memo(function ProcessFlowVisualization({ recomm
               className="relative"
             >
               {/* Phase Card */}
-              <div className="bg-stone-100 dark:bg-stone-800/50 rounded-xl p-5 border-2 border-stone-300 dark:border-stone-700 hover:border-stone-400 dark:hover:border-stone-600 hover:shadow-xl transition-all ml-0 md:ml-20 shadow-md">
+              <div className="bg-card/50 rounded-xl p-5 border-2 border-border hover:border-stone-400 dark:hover:border-stone-600 hover:shadow-xl transition-all ml-0 md:ml-20 shadow-md">
                 {/* Phase Emoji Badge */}
                 <div className="absolute -left-0 md:-left-20 top-4 w-14 h-14 bg-gradient-to-br from-stone-600 to-stone-700 dark:from-stone-600 dark:to-stone-500 rounded-full flex items-center justify-center text-2xl shadow-lg border-4 border-white dark:border-stone-900">
                   {getPhaseIcon(phase.phase)}
@@ -63,9 +63,9 @@ const ProcessFlowVisualization = memo(function ProcessFlowVisualization({ recomm
                   </span>
                 </div>
 
-                <div className="space-y-2 text-sm text-stone-700 dark:text-stone-300 leading-relaxed">
+                <div className="space-y-2 text-sm text-foreground leading-relaxed">
                   {phase.recommendations.slice(0, 3).map((rec, rIdx) => (
-                    <div key={rIdx} className="flex gap-2 pl-4 border-l-2 border-stone-300 dark:border-stone-600">
+                    <div key={rIdx} className="flex gap-2 pl-4 border-l-2 border-primary/30">
                       <CheckCircle className="w-4 h-4 text-purple-600 dark:text-purple-400 flex-shrink-0 mt-0.5" />
                       <p>
                         <span className="text-purple-600 dark:text-purple-400 font-semibold">{rec.split(':')[0]}:</span>
@@ -91,3 +91,4 @@ const ProcessFlowVisualization = memo(function ProcessFlowVisualization({ recomm
 });
 
 export default ProcessFlowVisualization;
+

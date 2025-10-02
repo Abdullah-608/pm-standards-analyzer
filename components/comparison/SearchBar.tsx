@@ -12,14 +12,13 @@ interface SearchBarProps {
 
 const SearchBar = memo(function SearchBar({ allKeywords, onSearch, placeholder }: SearchBarProps) {
   const [query, setQuery] = useState('');
-  const [suggestions, setSuggestions] = useState<string[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
   const suggestionsRef = useRef<HTMLDivElement>(null);
 
   // Memoize filtered suggestions to prevent infinite loops
-  const filteredSuggestions = useMemo(() => {
+  const suggestions = useMemo(() => {
     if (query.length < 2) {
       return [];
     }
@@ -38,11 +37,6 @@ const SearchBar = memo(function SearchBar({ allKeywords, onSearch, placeholder }
 
     return results.slice(0, 15);
   }, [query, allKeywords]);
-
-  // Update suggestions only when filtered results change
-  useEffect(() => {
-    setSuggestions(filteredSuggestions);
-  }, [filteredSuggestions]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setQuery(e.target.value);
@@ -85,7 +79,6 @@ const SearchBar = memo(function SearchBar({ allKeywords, onSearch, placeholder }
 
   const handleClear = () => {
     setQuery('');
-    setSuggestions([]);
     setShowSuggestions(false);
     inputRef.current?.focus();
   };
@@ -120,14 +113,14 @@ const SearchBar = memo(function SearchBar({ allKeywords, onSearch, placeholder }
             onKeyDown={handleKeyDown}
             onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
             placeholder={placeholder || 'Search topics (e.g., risk management, stakeholder engagement...)'}
-            className="w-full pl-12 pr-12 py-4 bg-white dark:bg-stone-800 border-2 border-stone-300 dark:border-stone-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-600 focus:border-transparent text-stone-800 dark:text-stone-100 placeholder-stone-400 text-lg transition-all shadow-md"
+            className="w-full pl-12 pr-12 py-4 bg-card border-2 border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-600 focus:border-transparent text-foreground placeholder-stone-400 text-lg transition-all shadow-md"
             autoComplete="off"
           />
           {query && (
             <button
               type="button"
               onClick={handleClear}
-              className="absolute right-4 top-1/2 -translate-y-1/2 p-1 hover:bg-stone-100 dark:hover:bg-stone-700 rounded-full transition-colors"
+              className="absolute right-4 top-1/2 -translate-y-1/2 p-1 hover:bg-stone-100 dark:hover:bg-primary rounded-full transition-colors"
               aria-label="Clear search"
             >
               <X className="w-5 h-5 text-stone-400" />
@@ -143,7 +136,7 @@ const SearchBar = memo(function SearchBar({ allKeywords, onSearch, placeholder }
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.2 }}
-              className="absolute z-50 w-full mt-2 bg-white dark:bg-stone-800 border-2 border-stone-300 dark:border-stone-700 rounded-xl shadow-2xl overflow-hidden"
+              className="absolute z-50 w-full mt-2 bg-card border-2 border-border rounded-xl shadow-2xl overflow-hidden"
             >
               <div className="max-h-80 overflow-y-auto">
                 {suggestions.map((suggestion, index) => (
@@ -151,9 +144,9 @@ const SearchBar = memo(function SearchBar({ allKeywords, onSearch, placeholder }
                     key={suggestion}
                     type="button"
                     onClick={() => handleSuggestionClick(suggestion)}
-                    className={`w-full px-4 py-3 text-left hover:bg-amber-50 dark:hover:bg-stone-700 transition-colors ${
+                    className={`w-full px-4 py-3 text-left hover:bg-amber-50 dark:hover:bg-primary transition-colors ${
                       index === selectedIndex
-                        ? 'bg-amber-100 dark:bg-stone-700'
+                        ? 'bg-amber-100 dark:bg-primary'
                         : ''
                     }`}
                   >
@@ -175,3 +168,4 @@ const SearchBar = memo(function SearchBar({ allKeywords, onSearch, placeholder }
 });
 
 export default SearchBar;
+

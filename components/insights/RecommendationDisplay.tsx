@@ -15,7 +15,7 @@ const RecommendationDisplay = memo(function RecommendationDisplay({ recommendati
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-white dark:bg-stone-800 rounded-xl border-2 border-stone-200 dark:border-stone-700 p-6"
+      className="bg-card rounded-xl border-2 border-stone-200 dark:border-stone-700 p-6"
     >
       <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-100 mb-6 flex items-center gap-2">
         <Layers className="w-6 h-6 text-purple-600" />
@@ -29,7 +29,7 @@ const RecommendationDisplay = memo(function RecommendationDisplay({ recommendati
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: idx * 0.1 }}
-              className="bg-stone-100 dark:bg-stone-800/50 rounded-xl p-5 border-l-4 border-stone-600 shadow-lg"
+              className="bg-card/50 rounded-xl p-5 border-l-4 border-stone-600 shadow-lg"
             >
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-xl font-bold text-stone-900 dark:text-stone-100">
@@ -40,9 +40,9 @@ const RecommendationDisplay = memo(function RecommendationDisplay({ recommendati
                 </span>
               </div>
 
-              <div className="text-sm text-stone-700 dark:text-stone-300 leading-relaxed space-y-3">
+              <div className="text-sm text-foreground leading-relaxed space-y-3">
                 {phase.recommendations.map((rec, rIdx) => (
-                  <p key={rIdx} className="pl-4 border-l-2 border-stone-300 dark:border-stone-600">
+                  <p key={rIdx} className="pl-4 border-l-2 border-primary/30">
                     <span className="text-purple-600 dark:text-purple-400 font-semibold">{rec.split(':')[0]}:</span>
                     {rec.includes(':') ? rec.substring(rec.indexOf(':') + 1) : rec}
                   </p>
@@ -51,7 +51,7 @@ const RecommendationDisplay = memo(function RecommendationDisplay({ recommendati
 
             {phase.pageReferences && phase.pageReferences.length > 0 && (
               <div className="flex flex-wrap gap-2 pt-3 border-t border-stone-200 dark:border-stone-700">
-                <span className="text-xs text-stone-500 dark:text-stone-400 font-medium">References:</span>
+                <span className="text-xs text-muted-foreground font-medium">References:</span>
                 {phase.pageReferences.map((ref, refIdx) => (
                   <Link
                     key={refIdx}
@@ -74,13 +74,13 @@ const RecommendationDisplay = memo(function RecommendationDisplay({ recommendati
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.5 }}
-        className="mt-6 p-5 bg-gradient-to-br from-stone-100 to-stone-200 dark:from-stone-800 dark:to-stone-700 border-2 border-stone-300 dark:border-stone-600 rounded-xl shadow-lg"
+        className="mt-6 p-5 bg-gradient-to-br from-stone-100 to-stone-200 dark:from-stone-800 dark:to-stone-700 border-2 border-primary/30 rounded-xl shadow-lg"
       >
         <h3 className="text-xl font-bold text-stone-900 dark:text-stone-100 mb-3 flex items-center gap-2">
           <Layers className="w-5 h-5" />
           Tailoring Guidance
         </h3>
-        <p className="text-sm text-stone-700 dark:text-stone-300 leading-relaxed">
+        <p className="text-sm text-foreground leading-relaxed">
           {recommendation.tailoringGuidance}
         </p>
       </motion.div>
@@ -89,3 +89,4 @@ const RecommendationDisplay = memo(function RecommendationDisplay({ recommendati
 });
 
 export default RecommendationDisplay;
+

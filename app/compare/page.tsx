@@ -110,7 +110,7 @@ export default function ComparePage() {
   ], []);
 
   return (
-    <div className="min-h-screen bg-stone-50 dark:bg-stone-900">
+    <div className="min-h-screen bg-background">
       <div className="pt-24 pb-12 px-6 sm:px-8 lg:px-12">
         <div className="container mx-auto max-w-7xl">
           {/* Header */}
@@ -122,23 +122,23 @@ export default function ComparePage() {
           >
             <Link
               href="/library"
-              className="inline-flex items-center gap-2 mb-6 text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 transition-colors font-medium"
+              className="inline-flex items-center gap-2 mb-6 text-muted-foreground hover:text-foreground transition-colors font-medium"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Back to Library</span>
             </Link>
             
             <div className="flex items-center gap-4 mb-4">
-              <div className="w-12 h-12 bg-gradient-to-br from-stone-700 to-stone-800 rounded-xl flex items-center justify-center shadow-lg">
-                <Sparkles className="w-6 h-6 text-stone-50" />
+              <div className="w-12 h-12 bg-gradient-to-br from-primary to-accent rounded-xl flex items-center justify-center shadow-lg">
+                <Sparkles className="w-6 h-6 text-primary-foreground" />
               </div>
               <div>
-                <h1 className="text-4xl md:text-5xl font-bold text-stone-800 dark:text-stone-100">
+                <h1 className="text-4xl md:text-5xl font-bold text-foreground">
                   Compare Standards
                 </h1>
               </div>
             </div>
-            <p className="text-lg text-stone-600 dark:text-stone-300 max-w-3xl">
+            <p className="text-lg text-muted-foreground max-w-3xl">
               Search any project management topic to see how PMBOK, PRINCE2, and ISO 21500 approach it - powered by AI
             </p>
           </motion.div>
@@ -206,15 +206,15 @@ export default function ComparePage() {
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="text-center py-20 bg-white dark:bg-stone-800 rounded-xl border-2 border-stone-300 dark:border-stone-700 shadow-lg"
+            className="text-center py-20 bg-card rounded-xl border-2 border-border shadow-lg"
           >
-            <div className="inline-flex items-center justify-center w-20 h-20 bg-stone-200 dark:bg-stone-700 rounded-full mb-6 animate-pulse">
-              <Sparkles className="w-10 h-10 text-stone-600 dark:text-stone-300" />
+            <div className="inline-flex items-center justify-center w-20 h-20 bg-secondary rounded-full mb-6 animate-pulse">
+              <Sparkles className="w-10 h-10 text-muted-foreground" />
             </div>
-            <h3 className="text-2xl font-bold text-stone-800 dark:text-stone-100 mb-3">
+            <h3 className="text-2xl font-bold text-foreground mb-3">
               Loading Standards...
             </h3>
-            <p className="text-stone-600 dark:text-stone-400">
+            <p className="text-muted-foreground">
               Preparing PMBOK, PRINCE2, and ISO data for comparison
             </p>
           </motion.div>
@@ -226,20 +226,20 @@ export default function ComparePage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.4 }}
-            className="text-center py-20 bg-white dark:bg-stone-800 rounded-xl border-2 border-dashed border-stone-300 dark:border-stone-700 shadow-lg"
+            className="text-center py-20 bg-card rounded-xl border-2 border-dashed border-border shadow-lg"
           >
-            <div className="inline-flex items-center justify-center w-20 h-20 bg-stone-200 dark:bg-stone-700 rounded-full mb-6">
-              <SearchIcon className="w-10 h-10 text-stone-600 dark:text-stone-300" />
+            <div className="inline-flex items-center justify-center w-20 h-20 bg-secondary rounded-full mb-6">
+              <SearchIcon className="w-10 h-10 text-muted-foreground" />
             </div>
-            <h3 className="text-2xl font-bold text-stone-800 dark:text-stone-100 mb-3">
+            <h3 className="text-2xl font-bold text-foreground mb-3">
               Start Comparing
             </h3>
-            <p className="text-stone-600 dark:text-stone-400 text-lg max-w-lg mx-auto mb-10">
+            <p className="text-muted-foreground text-lg max-w-lg mx-auto mb-10">
               Select at least 2 standards and search for a topic to see AI-powered comparison
             </p>
             
             <div className="max-w-5xl mx-auto">
-              <p className="text-sm text-stone-500 dark:text-stone-400 mb-4 font-medium">
+              <p className="text-sm text-muted-foreground mb-4 font-medium">
                 Popular Topics:
               </p>
               <div className="flex flex-wrap gap-3 justify-center">
@@ -247,7 +247,7 @@ export default function ComparePage() {
                   <button
                     key={topic}
                     onClick={() => handleSearch(topic)}
-                    className="px-4 py-2 bg-stone-100 dark:bg-stone-700 text-stone-700 dark:text-stone-300 rounded-lg text-sm font-medium hover:bg-stone-200 dark:hover:bg-stone-600 transition-all capitalize border border-stone-300 dark:border-stone-600"
+                    className="px-4 py-2 bg-secondary text-foreground rounded-lg text-sm font-medium hover:bg-primary/20 transition-all capitalize border border-primary/30"
                   >
                     {topic}
                   </button>

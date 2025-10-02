@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery, useQueries } from '@tanstack/react-query';
+import { useMemo } from 'react';
 import type { StructuredStandard } from '@/types/standards';
 
 const STANDARDS_IDS = ['pmbok', 'prince2', 'iso'] as const;
@@ -40,11 +41,31 @@ export function useAllStandards() {
     })),
   });
   
+  // Memoize the data array to prevent unnecessary re-renders
+  const data = useMemo(() => {
+    return queries.map(q => q.data).filter(Boolean) as StructuredStandard[];
+  }, [queries.map(q => q.data).join(',')]);
+  
+  // Memoize the loading state
+  const isLoading = useMemo(() => {
+    return queries.some(q => q.isLoading);
+  }, [queries.map(q => q.isLoading).join(',')]);
+  
+  // Memoize the error state
+  const isError = useMemo(() => {
+    return queries.some(q => q.isError);
+  }, [queries.map(q => q.isError).join(',')]);
+  
+  // Memoize the errors array
+  const errors = useMemo(() => {
+    return queries.map(q => q.error).filter(Boolean);
+  }, [queries.map(q => q.error).join(',')]);
+  
   return {
-    data: queries.map(q => q.data).filter(Boolean) as StructuredStandard[],
-    isLoading: queries.some(q => q.isLoading),
-    isError: queries.some(q => q.isError),
-    errors: queries.map(q => q.error).filter(Boolean),
+    data,
+    isLoading,
+    isError,
+    errors,
   };
 }
 
@@ -60,11 +81,31 @@ export function useMultipleStandards(ids: string[]) {
     })),
   });
   
+  // Memoize the data array to prevent unnecessary re-renders
+  const data = useMemo(() => {
+    return queries.map(q => q.data).filter(Boolean) as StructuredStandard[];
+  }, [queries.map(q => q.data).join(',')]);
+  
+  // Memoize the loading state
+  const isLoading = useMemo(() => {
+    return queries.some(q => q.isLoading);
+  }, [queries.map(q => q.isLoading).join(',')]);
+  
+  // Memoize the error state
+  const isError = useMemo(() => {
+    return queries.some(q => q.isError);
+  }, [queries.map(q => q.isError).join(',')]);
+  
+  // Memoize the errors array
+  const errors = useMemo(() => {
+    return queries.map(q => q.error).filter(Boolean);
+  }, [queries.map(q => q.error).join(',')]);
+  
   return {
-    data: queries.map(q => q.data).filter(Boolean) as StructuredStandard[],
-    isLoading: queries.some(q => q.isLoading),
-    isError: queries.some(q => q.isError),
-    errors: queries.map(q => q.error).filter(Boolean),
+    data,
+    isLoading,
+    isError,
+    errors,
   };
 }
 

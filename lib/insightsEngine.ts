@@ -143,9 +143,24 @@ export async function generateProjectRecommendation(
       parsedResponse = JSON.parse(cleanedText);
     } catch (parseError) {
       console.error('❌ JSON Parse Error:', parseError);
+      console.error('❌ Problematic JSON (first 500 chars):', cleanedText.substring(0, 500));
+      console.error('❌ Problematic JSON (around error):', cleanedText.substring(3300, 3400));
       
-      // Try to repair incomplete JSON
+      // Try to repair JSON
       let repairedText = cleanedText;
+      
+      // Remove trailing commas
+      repairedText = repairedText.replace(/,(\s*[}\]])/g, '$1');
+      
+      // Fix common issues
+      repairedText = repairedText
+        .replace(/,\s*}/g, '}')  // Remove trailing commas before }
+        .replace(/,\s*]/g, ']')  // Remove trailing commas before ]
+        .replace(/}\s*{/g, '},{') // Add missing commas between objects
+        .replace(/]\s*\[/g, '],[') // Add missing commas between arrays
+        .replace(/"\s*\n\s*"/g, '",\n"'); // Add missing commas between string properties
+      
+      // Try to close incomplete structures
       const openBraces = (repairedText.match(/{/g) || []).length;
       const closeBraces = (repairedText.match(/}/g) || []).length;
       const openBrackets = (repairedText.match(/\[/g) || []).length;
@@ -158,13 +173,102 @@ export async function generateProjectRecommendation(
         repairedText += '\n}'.repeat(openBraces - closeBraces);
       }
       
-      parsedResponse = JSON.parse(repairedText);
+      try {
+        parsedResponse = JSON.parse(repairedText);
+        console.log('✅ JSON repair successful!');
+      } catch (repairError) {
+        console.error('❌ JSON repair failed:', repairError);
+        console.error('❌ Full JSON:', cleanedText);
+        
+        // Return a fallback response to avoid breaking the UI
+        return {
+          summary: "We encountered an issue generating your specific recommendations. Please try again with different project details, or simplify your description.",
+          recommendedStandards: [
+            {
+              name: "PMBOK 7th Edition",
+              standardId: "pmbok",
+              reason: "Flexible, principle-based approach suitable for most project types",
+              fitScore: 75,
+              primaryUse: "General project management guidance"
+            }
+          ],
+          processRecommendations: [
+            {
+              phase: "Project Initiation",
+              recommendations: [
+                "Define project objectives and success criteria",
+                "Identify key stakeholders and their expectations",
+                "Establish project governance structure"
+              ],
+              standardReference: "PMBOK",
+              pageReferences: []
+            },
+            {
+              phase: "Planning",
+              recommendations: [
+                "Develop comprehensive project plan",
+                "Define scope, schedule, and budget",
+                "Identify and assess risks"
+              ],
+              standardReference: "PMBOK",
+              pageReferences: []
+            }
+          ],
+          bestPractices: [
+            "Maintain regular communication with stakeholders",
+            "Document all key decisions and changes",
+            "Conduct regular progress reviews",
+            "Manage risks proactively"
+          ],
+          potentialChallenges: [
+            "Scope creep - Implement strong change control",
+            "Resource constraints - Plan for contingencies",
+            "Communication gaps - Establish clear channels"
+          ],
+          tailoringGuidance: "Adapt these recommendations based on your specific project context, organizational culture, and stakeholder needs. Please try generating again for more specific guidance."
+        } as ProjectRecommendation;
+      }
     }
 
     return parsedResponse as ProjectRecommendation;
   } catch (error) {
     console.error('Recommendation engine error:', error);
-    throw error;
+    
+    // Return fallback instead of throwing
+    return {
+      summary: "Unable to generate recommendations at this time. This may be due to a temporary issue with the AI service.",
+      recommendedStandards: [
+        {
+          name: "PMBOK 7th Edition",
+          standardId: "pmbok",
+          reason: "Industry-standard project management framework",
+          fitScore: 70,
+          primaryUse: "General guidance"
+        }
+      ],
+      processRecommendations: [
+        {
+          phase: "General Project Management",
+          recommendations: [
+            "Please try again with a clearer project description",
+            "Consider breaking down your project details into specific areas",
+            "Ensure your project type matches one of the available categories"
+          ],
+          standardReference: "System",
+          pageReferences: []
+        }
+      ],
+      bestPractices: [
+        "Try generating recommendations again",
+        "Provide more specific project details",
+        "Check your internet connection"
+      ],
+      potentialChallenges: [
+        "AI service may be temporarily unavailable",
+        "Try again in a few moments"
+      ],
+      tailoringGuidance: "Please try again to get personalized recommendations."
+    } as ProjectRecommendation;
   }
 }
 
@@ -185,18 +289,31 @@ ${overview.map(ch => `- ${ch.title}\n  ${ch.sections.map(s => `  • ${s}`).join
 `;
   }).join('\n\n');
 
-  return `You are an expert project management consultant. A user has a project with these characteristics:
+  const projectDescription = context.details || `${context.type} project`;
+  
+  return `You are an expert project management consultant. A user needs help with their project:
 
-**Project Context:**
+${context.details ? `**THE PROJECT:**\n${context.details}\n` : ''}
+
+**Project Characteristics:**
 - Type: ${context.type}
-- Scale: ${context.scale}
+- Scale: ${context.scale}  
 - Complexity: ${context.complexity}
-${context.details ? `\n**Additional Project Details:**\n${context.details}\n` : ''}
 
-**Available Standards:**
+**Available PM Standards:**
 ${standardOverviews}
 
-Based on this project context and the available PM standards (PMBOK 7th Edition, PRINCE2 7th Edition, ISO 21500:2021), provide a COMPREHENSIVE and DETAILED recommendation.
+${context.details ? `
+CRITICAL INSTRUCTIONS:
+1. Your entire response must be SPECIFIC to: "${context.details}"
+2. Reference the exact industry/domain/app mentioned (e.g., if they say "skin care app", mention skincare, beauty, e-commerce in your response)
+3. Every recommendation should relate to their SPECIFIC project, not generic projects
+4. Use industry-specific terminology from their domain
+5. Give examples relevant to their exact use case
+
+` : ''}
+
+Provide a recommendation that is 100% TAILORED to "${projectDescription}".
 
 Analyze:
 
@@ -226,10 +343,13 @@ Analyze:
 
 CRITICAL JSON FORMATTING RULES:
 - Return ONLY valid, parseable JSON
-- NO markdown code blocks
-- NO trailing commas
+- NO markdown code blocks or explanatory text
+- NO trailing commas anywhere (especially before } or ])
 - Use double quotes for all strings
+- Escape any quotes inside strings with backslash
 - Start response directly with {
+- End response with }
+- Every property must have a comma EXCEPT the last one in each object/array
 
 Required JSON structure:
 {

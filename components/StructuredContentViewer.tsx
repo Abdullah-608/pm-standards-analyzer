@@ -56,15 +56,17 @@ export default function StructuredContentViewer({
       const query = searchQuery.toLowerCase().trim();
 
       for (const chapter of standard.chapters) {
-        if (chapter.sections) {
+        if (chapter.sections && Array.isArray(chapter.sections)) {
           for (const section of chapter.sections) {
-            const titleMatch = section.title.toLowerCase().includes(query);
+            if (!section) continue;
+            
+            const titleMatch = section.title?.toLowerCase().includes(query) || false;
             const keywordMatch = section.keywords?.some(kw =>
-              kw.toLowerCase().includes(query)
-            );
+              kw?.toLowerCase().includes(query)
+            ) || false;
             const contentMatch = section.content?.some(p =>
-              p.text.toLowerCase().includes(query)
-            );
+              p?.text?.toLowerCase().includes(query)
+            ) || false;
 
             if (titleMatch || keywordMatch || contentMatch) {
               matches.push(section);
@@ -85,7 +87,7 @@ export default function StructuredContentViewer({
         setExpandedSections(new Set([matches[0].id]));
         // Find and expand parent chapter
         for (const chapter of standard.chapters) {
-          const hasSection = chapter.sections?.some(s => s.id === matches[0].id);
+          const hasSection = chapter.sections?.some(s => s?.id === matches[0].id);
           if (hasSection) {
             setExpandedChapters(new Set([chapter.id]));
             break;
@@ -205,13 +207,13 @@ export default function StructuredContentViewer({
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
       sections = sections.filter(section => {
-        const titleMatch = section.title.toLowerCase().includes(query);
-        const keywordMatch = section.keywords.some(kw =>
-          kw.toLowerCase().includes(query)
-        );
-        const contentMatch = section.content.some(para =>
-          para.text.toLowerCase().includes(query)
-        );
+        const titleMatch = section.title?.toLowerCase().includes(query) || false;
+        const keywordMatch = section.keywords?.some(kw =>
+          kw?.toLowerCase().includes(query)
+        ) || false;
+        const contentMatch = section.content?.some(para =>
+          para?.text?.toLowerCase().includes(query)
+        ) || false;
 
         return titleMatch || keywordMatch || contentMatch;
       });
@@ -222,15 +224,15 @@ export default function StructuredContentViewer({
 
 
   return (
-    <div className="h-full w-full overflow-y-auto bg-stone-50 dark:bg-stone-900 p-6">
+    <div className="h-full w-full overflow-y-auto bg-background p-6">
       {/* Header */}
       <div className="mb-6">
-        <h1 className="text-3xl font-bold text-stone-800 dark:text-stone-100 mb-2">
+        <h1 className="text-3xl font-bold text-foreground mb-2">
           {standard.title}
         </h1>
-        <p className="text-stone-600 dark:text-stone-400">{standard.description}</p>
+        <p className="text-muted-foreground">{standard.description}</p>
         <div className="flex items-center justify-between mt-4 flex-wrap gap-4">
-          <div className="flex items-center gap-4 text-sm text-stone-500 dark:text-stone-400">
+          <div className="flex items-center gap-4 text-sm text-muted-foreground">
             <span className="flex items-center gap-1">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
@@ -256,8 +258,8 @@ export default function StructuredContentViewer({
             onClick={() => setShowBookmarksOnly(!showBookmarksOnly)}
             className={`px-4 py-2 rounded-lg font-medium transition-colors flex items-center gap-2 ${
               showBookmarksOnly
-                ? 'bg-amber-500 text-white hover:bg-amber-600'
-                : 'bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-300 hover:bg-stone-300 dark:hover:bg-stone-600'
+                ? 'bg-amber-500 text-white hover:bg-amber-600 border border-amber-600'
+                : 'bg-secondary text-foreground hover:bg-primary/20 border border-border'
             }`}
           >
             <svg className="w-5 h-5" fill={showBookmarksOnly ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24">
@@ -270,7 +272,7 @@ export default function StructuredContentViewer({
 
       {searchQuery && (
         <div className="mb-6 p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg">
-          <p className="text-sm text-stone-700 dark:text-stone-300">
+          <p className="text-sm text-foreground">
             Showing results for: <strong className="text-amber-800 dark:text-amber-300">{searchQuery}</strong>
           </p>
         </div>
@@ -281,10 +283,10 @@ export default function StructuredContentViewer({
           <svg className="w-16 h-16 mx-auto text-stone-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
           </svg>
-          <h3 className="text-xl font-semibold text-stone-700 dark:text-stone-300 mb-2">
+          <h3 className="text-xl font-semibold text-foreground mb-2">
             No bookmarks yet
           </h3>
-          <p className="text-stone-600 dark:text-stone-400">
+          <p className="text-muted-foreground">
             Bookmark sections to quickly access them later
           </p>
         </div>
@@ -292,8 +294,21 @@ export default function StructuredContentViewer({
 
       {/* Chapters and Sections */}
       <div className="w-full space-y-6">
-        {standard.chapters.map((chapter) => {
-          const filteredSections = filterSections(chapter);
+        {/* Remove duplicates, filter empty chapters, and map */}
+        {Array.from(new Map(standard.chapters.map(ch => [ch.id, ch])).values())
+          .filter(chapter => {
+            // Only show chapters that have sections with content
+            const sectionsWithContent = chapter.sections?.filter(section => 
+              section?.content && section.content.length > 0 && 
+              section.content.some(p => p?.text && p.text.trim() !== '' && p.text !== '�')
+            );
+            return sectionsWithContent && sectionsWithContent.length > 0;
+          })
+          .map((chapter, cardIndex) => {
+          const filteredSections = filterSections(chapter).filter(section => 
+            section?.content && section.content.length > 0 && 
+            section.content.some(p => p?.text && p.text.trim() !== '' && p.text !== '�')
+          );
           if ((searchQuery || showBookmarksOnly) && filteredSections.length === 0) return null;
 
           const isChapterExpanded = expandedChapters.has(chapter.id) || searchQuery || showBookmarksOnly;
@@ -303,23 +318,21 @@ export default function StructuredContentViewer({
               {/* Chapter Header */}
               <button
                 onClick={() => toggleChapter(chapter.id)}
-                className="w-full text-left p-6 bg-gradient-to-r from-stone-600 to-stone-700 dark:from-stone-700 dark:to-stone-800 rounded-xl shadow-md hover:shadow-lg transition-all hover:from-stone-700 hover:to-stone-800"
+                className="w-full text-left p-6 bg-gradient-to-r from-primary to-accent rounded-xl shadow-md hover:shadow-lg transition-all hover:shadow-xl"
               >
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex-1">
-                    <div className="text-xs text-stone-300 dark:text-stone-400 mb-1 flex items-center gap-2">
-                      <span>Chapter</span>
+                    <div className="text-xs text-primary-foreground/80 mb-1 flex items-center gap-2">
+                      <span className="px-3 py-1 bg-primary-foreground/20 rounded-full font-bold">Card {cardIndex + 1}</span>
                       <span>•</span>
                       <span>Page {chapter.page}</span>
-                      {filteredSections.length !== chapter.sections.length && (
-                        <>
-                          <span>•</span>
-                          <span className="text-amber-300">{filteredSections.length} of {chapter.sections.length} sections</span>
-                        </>
-                      )}
+                      <span>•</span>
+                      <span>{filteredSections.length} section{filteredSections.length !== 1 ? 's' : ''}</span>
                     </div>
-                    <h2 className="text-2xl font-bold text-white mb-2">{chapter.title}</h2>
-                    <p className="text-stone-200 dark:text-stone-300 text-sm line-clamp-2">{chapter.description}</p>
+                    <h2 className="text-2xl font-bold text-primary-foreground mb-2">{chapter.title}</h2>
+                    {chapter.description && (
+                      <p className="text-primary-foreground/90 text-sm line-clamp-2">{chapter.description}</p>
+                    )}
                   </div>
                   <motion.svg
                     animate={{ rotate: isChapterExpanded ? 180 : 0 }}
@@ -348,6 +361,7 @@ export default function StructuredContentViewer({
                       <ContentCard
                         key={section.id}
                         section={section}
+                        cardNumber={cardIndex + 1}
                         chapterTitle={chapter.title}
                         standardName={standard.shortName}
                         isBookmarked={bookmarkedSections.has(section.id)}
@@ -358,7 +372,7 @@ export default function StructuredContentViewer({
                       />
                     ))
                   ) : (
-                    <div className="text-center py-8 text-stone-500 dark:text-stone-400">
+                    <div className="text-center py-8 text-muted-foreground">
                       <p>No sections match your criteria</p>
                     </div>
                   )}
@@ -375,10 +389,10 @@ export default function StructuredContentViewer({
           <svg className="w-16 h-16 mx-auto text-stone-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
-          <h3 className="text-xl font-semibold text-stone-700 dark:text-stone-300 mb-2">
+          <h3 className="text-xl font-semibold text-foreground mb-2">
             No results found for &quot;{searchQuery}&quot;
           </h3>
-          <p className="text-stone-600 dark:text-stone-400">
+          <p className="text-muted-foreground">
             Try searching with different keywords or check your spelling
           </p>
         </div>
@@ -394,3 +408,4 @@ export default function StructuredContentViewer({
     </div>
   );
 }
+

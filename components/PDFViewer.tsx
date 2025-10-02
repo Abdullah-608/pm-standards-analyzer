@@ -33,23 +33,44 @@ export default function PDFViewer({
   const [pdfDocument, setPdfDocument] = useState<PDFDocumentProxy | null>(null);
   const [loadProgress, setLoadProgress] = useState<number>(0);
   const [isLoading, setIsLoading] = useState(true);
+  const [abortController, setAbortController] = useState<AbortController | null>(null);
 
-  // Cleanup on unmount - stop loading PDF
+  // Cleanup on unmount - stop loading PDF and cancel any ongoing operations
   useEffect(() => {
     return () => {
+      // Cancel any ongoing operations
+      if (abortController) {
+        abortController.abort();
+      }
+      
+      // Cleanup PDF document
       if (pdfDocument) {
-        pdfDocument.cleanup();
-        pdfDocument.destroy();
+        try {
+          pdfDocument.cleanup();
+          pdfDocument.destroy();
+        } catch (error) {
+          // Ignore cleanup errors
+          console.warn('PDF cleanup warning:', error);
+        }
       }
     };
-  }, [pdfDocument]);
+  }, [pdfDocument, abortController]);
 
   // Reset states when pdfUrl changes (switching books)
   useEffect(() => {
+    // Cancel any ongoing operations when switching PDFs
+    if (abortController) {
+      abortController.abort();
+    }
+    
     setIsLoading(true);
     setLoadProgress(0);
     setNumPages(0);
     setPdfDocument(null);
+    
+    // Create new abort controller for new PDF
+    const newAbortController = new AbortController();
+    setAbortController(newAbortController);
   }, [pdfUrl]);
 
   // Memoize options to prevent unnecessary reloads - optimized for speed
@@ -87,13 +108,18 @@ export default function PDFViewer({
 
   // Search all pages when searchText changes
   async function searchPDF(searchTerm: string) {
-    if (!pdfDocument || !searchTerm || !onSearchComplete) return;
+    if (!pdfDocument || !searchTerm || !onSearchComplete || !abortController) return;
     
     const matchingPages: number[] = [];
     const normalizedSearch = searchTerm.toLowerCase();
 
     for (let pageNum = 1; pageNum <= numPages; pageNum++) {
       try {
+        // Check if operation was aborted
+        if (abortController.signal.aborted) {
+          return;
+        }
+
         const page = await pdfDocument.getPage(pageNum);
         const textContent = await page.getTextContent();
         const pageText = textContent.items
@@ -105,20 +131,27 @@ export default function PDFViewer({
           matchingPages.push(pageNum);
         }
       } catch (error) {
+        if (error.name === 'AbortError') {
+          // Operation was cancelled, exit gracefully
+          return;
+        }
         console.error(`Error searching page ${pageNum}:`, error);
       }
     }
 
-    onSearchComplete(matchingPages);
+    // Only complete if not aborted
+    if (!abortController.signal.aborted) {
+      onSearchComplete(matchingPages);
+    }
   }
 
   // Trigger search when searchText changes
   useEffect(() => {
-    if (searchText && pdfDocument && numPages > 0) {
+    if (searchText && pdfDocument && numPages > 0 && abortController) {
       searchPDF(searchText);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchText, pdfDocument, numPages]);
+  }, [searchText, pdfDocument, numPages, abortController]);
 
   const handleItemClick = ({ pageNumber }: { pageNumber: string | number }) => {
     const page = typeof pageNumber === 'string' ? parseInt(pageNumber) : pageNumber;
@@ -167,22 +200,22 @@ export default function PDFViewer({
   };
 
   return (
-    <div className="h-full flex flex-col bg-stone-200 dark:bg-stone-900">
+    <div className="h-full flex flex-col bg-background">
       {/* Simple Page Navigation */}
-      <div className="bg-stone-100 dark:bg-stone-800 px-4 py-3 border-b border-stone-300 dark:border-stone-700 flex items-center justify-center gap-4 flex-shrink-0">
+      <div className="bg-card px-4 py-3 border-b border-border flex items-center justify-center gap-4 flex-shrink-0">
         <button
           onClick={goToPreviousPage}
           disabled={currentPage <= 1}
-          className="p-2 hover:bg-stone-200 dark:hover:bg-stone-700 rounded-lg disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+          className="p-2 hover:bg-secondary rounded-lg disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-foreground"
           title="Previous page"
         >
-          <svg className="w-5 h-5 text-stone-700 dark:text-stone-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
           </svg>
         </button>
         
-        <div className="flex items-center gap-2 bg-white dark:bg-stone-700 px-3 py-2 rounded-lg border border-stone-300 dark:border-stone-600">
-          <span className="text-sm text-stone-700 dark:text-stone-300">Page</span>
+        <div className="flex items-center gap-2 bg-background px-3 py-2 rounded-lg border border-border">
+          <span className="text-sm text-foreground">Page</span>
           <input
             type="number"
             min="1"
@@ -194,53 +227,53 @@ export default function PDFViewer({
                 onPageChange(Math.max(1, Math.min(numPages, page)));
               }
             }}
-            className="w-16 text-center bg-transparent border-none text-sm text-stone-800 dark:text-stone-100 font-medium focus:outline-none focus:ring-2 focus:ring-stone-500 rounded px-1"
+            className="w-16 text-center bg-transparent border-none text-sm text-foreground font-medium focus:outline-none focus:ring-2 focus:ring-primary rounded px-1"
           />
-          <span className="text-sm text-stone-500 dark:text-stone-400">of {numPages}</span>
+          <span className="text-sm text-muted-foreground">of {numPages}</span>
         </div>
         
         <button
           onClick={goToNextPage}
           disabled={currentPage >= numPages}
-          className="p-2 hover:bg-stone-200 dark:hover:bg-stone-700 rounded-lg disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+          className="p-2 hover:bg-secondary rounded-lg disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-foreground"
           title="Next page"
         >
-          <svg className="w-5 h-5 text-stone-700 dark:text-stone-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
           </svg>
         </button>
 
-        <div className="h-6 w-px bg-stone-300 dark:bg-stone-600"></div>
+        <div className="h-6 w-px bg-border"></div>
 
         {/* Zoom controls */}
         <button
           onClick={zoomOut}
-          className="p-2 hover:bg-stone-200 dark:hover:bg-stone-700 rounded-lg transition-colors"
+          className="p-2 hover:bg-secondary rounded-lg transition-colors text-foreground"
           title="Zoom out"
         >
-          <svg className="w-5 h-5 text-stone-700 dark:text-stone-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7h4" />
           </svg>
         </button>
-        <span className="text-sm text-stone-700 dark:text-stone-300 font-medium">
+        <span className="text-sm text-foreground font-medium">
           {Math.round(scale * 100)}%
         </span>
         <button
           onClick={zoomIn}
-          className="p-2 hover:bg-stone-200 dark:hover:bg-stone-700 rounded-lg transition-colors"
+          className="p-2 hover:bg-secondary rounded-lg transition-colors text-foreground"
           title="Zoom in"
         >
-          <svg className="w-5 h-5 text-stone-700 dark:text-stone-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m3-3H7" />
           </svg>
         </button>
 
-        <div className="h-6 w-px bg-stone-300 dark:bg-stone-600 ml-2"></div>
+        <div className="h-6 w-px bg-border ml-2"></div>
 
         {/* Download PDF button */}
         <button
           onClick={handleDownloadPDF}
-          className="flex items-center gap-2 px-3 py-2 bg-stone-700 hover:bg-stone-800 dark:bg-stone-600 dark:hover:bg-stone-500 text-white rounded-lg transition-colors text-sm font-medium ml-2"
+          className="flex items-center gap-2 px-3 py-2 bg-primary hover:bg-primary/80 text-primary-foreground rounded-lg transition-colors text-sm font-medium ml-2"
           title="Download PDF"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -251,7 +284,7 @@ export default function PDFViewer({
       </div>
 
       {/* PDF Document - Single Page */}
-      <div className="flex-1 overflow-y-auto overflow-x-auto bg-stone-200 dark:bg-stone-900 p-4" style={{ height: 'calc(100vh - 250px)' }}>
+      <div className="flex-1 overflow-y-auto overflow-x-auto bg-background p-4" style={{ height: 'calc(100vh - 250px)' }}>
         <div className="flex justify-center min-h-full">
         <Document
           file={pdfUrl}
@@ -269,28 +302,28 @@ export default function PDFViewer({
           options={documentOptions}
           loading={
             <div className="text-center py-20">
-              <div className="animate-spin w-16 h-16 border-4 border-stone-600 border-t-transparent rounded-full mx-auto mb-4"></div>
-              <p className="text-stone-600 dark:text-stone-300 font-semibold text-lg mb-2">
+              <div className="animate-spin w-16 h-16 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
+              <p className="text-foreground font-semibold text-lg mb-2">
                 Loading PDF... {loadProgress > 0 && `${loadProgress}%`}
               </p>
-              <div className="w-64 h-2 bg-stone-300 dark:bg-stone-700 rounded-full mx-auto overflow-hidden">
+              <div className="w-64 h-2 bg-secondary rounded-full mx-auto overflow-hidden">
                 <div 
-                  className="h-full bg-gradient-to-r from-stone-600 to-stone-800 transition-all duration-300"
+                  className="h-full bg-gradient-to-r from-primary to-accent transition-all duration-300"
                   style={{ width: `${loadProgress}%` }}
                 />
               </div>
-              <p className="text-xs text-stone-500 dark:text-stone-400 mt-4">
+              <p className="text-xs text-muted-foreground mt-4">
                 Large files may take a minute. Please wait...
               </p>
             </div>
           }
           error={
-            <div className="text-center py-20 bg-white dark:bg-stone-800 p-8 rounded-lg shadow-lg">
+            <div className="text-center py-20 bg-card p-8 rounded-lg shadow-lg">
               <svg className="w-16 h-16 text-red-500 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
-              <p className="text-red-600 dark:text-red-400 mb-2 font-semibold">Failed to load PDF</p>
-              <p className="text-stone-600 dark:text-stone-300 text-sm">Please refresh the page or try another book</p>
+              <p className="text-red-600 mb-2 font-semibold">Failed to load PDF</p>
+              <p className="text-muted-foreground text-sm">Please refresh the page or try another book</p>
             </div>
           }
         >
@@ -303,10 +336,21 @@ export default function PDFViewer({
             customTextRenderer={searchText ? customTextRenderer : undefined}
             className="shadow-2xl max-w-full"
             width={Math.min(window.innerWidth * 0.9, 1200)}
+            onRenderSuccess={() => {
+              // Text layer rendered successfully
+            }}
+            onRenderError={(error) => {
+              // Suppress text layer cancellation errors
+              if (error.message && error.message.includes('TextLayer task cancelled')) {
+                console.warn('TextLayer task cancelled - this is normal when navigating quickly');
+                return;
+              }
+              console.error('Page render error:', error);
+            }}
             loading={
               <div className="flex items-center justify-center py-10">
-                <div className="animate-spin w-8 h-8 border-4 border-stone-600 border-t-transparent rounded-full"></div>
-                <p className="ml-3 text-sm text-stone-600 dark:text-stone-400">Rendering page {currentPage}...</p>
+                <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full"></div>
+                <p className="ml-3 text-sm text-muted-foreground">Rendering page {currentPage}...</p>
               </div>
             }
           />

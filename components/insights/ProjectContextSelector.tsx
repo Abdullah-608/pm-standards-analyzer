@@ -33,7 +33,7 @@ const CustomDropdown = memo(function CustomDropdown({
 
   return (
     <div className="relative">
-      <label className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-2 flex items-center gap-2">
+      <label className="block text-sm font-medium text-foreground mb-2 flex items-center gap-2">
         {icon}
         {label}
       </label>
@@ -41,12 +41,12 @@ const CustomDropdown = memo(function CustomDropdown({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full px-4 py-3 bg-stone-50 dark:bg-stone-900/50 border border-stone-300 dark:border-stone-600 rounded-lg text-left flex items-center justify-between hover:border-stone-400 dark:hover:border-stone-500 transition-colors"
+        className="w-full px-4 py-3 bg-background/50 border border-primary/30 rounded-lg text-left flex items-center justify-between hover:border-stone-400 dark:hover:border-stone-500 transition-colors"
       >
-        <span className={`text-sm font-medium ${value ? 'text-stone-900 dark:text-stone-100' : 'text-stone-500 dark:text-stone-400'}`}>
+        <span className={`text-sm font-medium ${value ? 'text-stone-900 dark:text-stone-100' : 'text-muted-foreground'}`}>
           {value || placeholder}
         </span>
-        <ChevronDown className={`w-4 h-4 text-stone-500 dark:text-stone-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
       <AnimatePresence>
@@ -61,7 +61,7 @@ const CustomDropdown = memo(function CustomDropdown({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.15 }}
-              className="absolute z-20 w-full mt-2 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-600 rounded-lg shadow-xl max-h-60 overflow-auto"
+              className="absolute z-20 w-full mt-2 bg-card border border-primary/30 rounded-lg shadow-xl max-h-60 overflow-auto"
             >
               {options.map((option) => (
                 <button
@@ -71,9 +71,9 @@ const CustomDropdown = memo(function CustomDropdown({
                     onChange(option);
                     setIsOpen(false);
                   }}
-                  className="w-full px-4 py-2.5 text-left text-sm hover:bg-stone-100 dark:hover:bg-stone-700/50 transition-colors flex items-center justify-between group"
+                  className="w-full px-4 py-2.5 text-left text-sm hover:bg-stone-100 dark:hover:bg-primary/50 transition-colors flex items-center justify-between group"
                 >
-                  <span className={`${value === option ? 'text-purple-600 dark:text-purple-400 font-semibold' : 'text-stone-700 dark:text-stone-300'}`}>
+                  <span className={`${value === option ? 'text-purple-600 dark:text-purple-400 font-semibold' : 'text-foreground'}`}>
                     {option}
                   </span>
                   {value === option && (
@@ -96,8 +96,8 @@ const ProjectContextSelector = memo(function ProjectContextSelector({
   onDetailsChange 
 }: ProjectContextSelectorProps) {
   return (
-    <div className="bg-white dark:bg-stone-800 rounded-xl border-2 border-stone-300 dark:border-stone-700 p-6 shadow-lg">
-      <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-100 mb-6 flex items-center gap-3 border-b-2 border-stone-300 dark:border-stone-600 pb-4">
+    <div className="bg-card rounded-xl border-2 border-border p-6 shadow-lg">
+      <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-100 mb-6 flex items-center gap-3 border-b-2 border-primary/30 pb-4">
         <Briefcase className="w-6 h-6" />
         Define Your Project Context
       </h2>
@@ -133,14 +133,14 @@ const ProjectContextSelector = memo(function ProjectContextSelector({
 
       {/* Project Details Input */}
       <div className="mt-6">
-        <label className="block text-sm font-semibold text-stone-700 dark:text-stone-300 mb-3">
+        <label className="block text-sm font-semibold text-foreground mb-3">
           <div className="flex items-center gap-2 mb-2">
             <svg className="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
             Project Details (Optional)
           </div>
-          <span className="text-xs text-stone-500 dark:text-stone-400 font-normal">
+          <span className="text-xs text-muted-foreground font-normal">
             Provide additional context about your project for more tailored recommendations
           </span>
         </label>
@@ -148,12 +148,12 @@ const ProjectContextSelector = memo(function ProjectContextSelector({
           value={projectDetails}
           onChange={(e) => onDetailsChange(e.target.value)}
           placeholder="Example: We're building a mobile banking app with 15 developers over 8 months. The project involves integration with legacy systems and has strict regulatory requirements..."
-          className="w-full px-4 py-3 bg-stone-50 dark:bg-stone-900 border-2 border-stone-300 dark:border-stone-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-stone-600 focus:border-transparent text-stone-900 dark:text-stone-100 placeholder-stone-400 resize-y min-h-[120px] shadow-sm"
+          className="w-full px-4 py-3 bg-background border-2 border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-stone-600 focus:border-transparent text-stone-900 dark:text-stone-100 placeholder-stone-400 resize-y min-h-[120px] shadow-sm"
           rows={5}
         />
         <div className="flex items-start gap-2 mt-3 p-3 bg-blue-50 dark:bg-blue-900/20 border-2 border-blue-300 dark:border-blue-700 rounded-lg">
           <span className="text-blue-600 dark:text-blue-400">💡</span>
-          <p className="text-xs text-stone-600 dark:text-stone-400">
+          <p className="text-xs text-muted-foreground">
             Adding project details helps the AI provide more specific and relevant recommendations
           </p>
         </div>
@@ -180,3 +180,4 @@ const ProjectContextSelector = memo(function ProjectContextSelector({
 });
 
 export default ProjectContextSelector;
+

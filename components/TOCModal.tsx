@@ -30,12 +30,12 @@ export default function TOCModal({ isOpen, onClose, tocItems, onPageSelect, curr
           initial={{ opacity: 0, scale: 0.9, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.9, y: 20 }}
-          className="relative bg-stone-50 dark:bg-stone-800 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[80vh] overflow-hidden border-2 border-stone-300 dark:border-stone-700"
+          className="relative bg-stone-50 dark:bg-stone-800 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[80vh] overflow-hidden border-2 border-border"
         >
           {/* Header */}
-          <div className="bg-stone-100 dark:bg-stone-900 px-6 py-4 border-b border-stone-300 dark:border-stone-700">
+          <div className="bg-stone-100 dark:bg-stone-900 px-6 py-4 border-b border-border">
             <div className="flex items-center justify-between">
-              <h2 className="text-2xl font-bold text-stone-800 dark:text-stone-100 flex items-center gap-2">
+              <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h7" />
                 </svg>
@@ -43,10 +43,10 @@ export default function TOCModal({ isOpen, onClose, tocItems, onPageSelect, curr
               </h2>
               <button
                 onClick={onClose}
-                className="p-2 hover:bg-stone-200 dark:hover:bg-stone-700 rounded-lg transition-colors"
+                className="p-2 hover:bg-secondary rounded-lg transition-colors"
                 aria-label="Close"
               >
-                <svg className="w-6 h-6 text-stone-700 dark:text-stone-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-6 h-6 text-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
@@ -65,8 +65,8 @@ export default function TOCModal({ isOpen, onClose, tocItems, onPageSelect, curr
                   }}
                   className={`w-full text-left px-5 py-4 rounded-lg transition-all ${
                     currentPage === item.page
-                      ? 'bg-stone-600 text-stone-50 shadow-md font-semibold'
-                      : 'hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 bg-stone-100 dark:bg-stone-900'
+                      ? 'bg-primary text-primary-foreground shadow-md font-semibold'
+                      : 'hover:bg-secondary text-foreground bg-stone-100 dark:bg-stone-900'
                   }`}
                 >
                   <div className="flex items-center justify-between">
@@ -74,7 +74,7 @@ export default function TOCModal({ isOpen, onClose, tocItems, onPageSelect, curr
                     <span className={`text-sm px-3 py-1 rounded-full ${
                       currentPage === item.page
                         ? 'bg-stone-500 text-stone-100'
-                        : 'bg-stone-200 dark:bg-stone-600 text-stone-600 dark:text-stone-300'
+                        : 'bg-stone-200 dark:bg-primary text-muted-foreground'
                     }`}>
                       Page {item.page}
                     </span>
@@ -88,3 +88,4 @@ export default function TOCModal({ isOpen, onClose, tocItems, onPageSelect, curr
     </AnimatePresence>
   );
 }
+

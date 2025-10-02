@@ -29,10 +29,10 @@ export default function TableOfContents({ chapters, currentPage, onNavigate, onC
   };
 
   return (
-    <div className="h-full flex flex-col bg-stone-50 dark:bg-stone-900 border-r border-stone-300 dark:border-stone-700">
+    <div className="h-full flex flex-col bg-card border-r border-border">
       {/* Header */}
-      <div className="p-4 border-b border-stone-300 dark:border-stone-700 flex items-center justify-between">
-        <h2 className="font-bold text-lg text-stone-800 dark:text-stone-100 flex items-center gap-2">
+      <div className="p-4 border-b border-border flex items-center justify-between">
+        <h2 className="font-bold text-lg text-foreground flex items-center gap-2">
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h7" />
           </svg>
@@ -41,7 +41,7 @@ export default function TableOfContents({ chapters, currentPage, onNavigate, onC
         {onClose && (
           <button
             onClick={onClose}
-            className="md:hidden p-1 hover:bg-stone-200 dark:hover:bg-stone-700 rounded transition-colors"
+            className="md:hidden p-1 hover:bg-secondary rounded transition-colors text-foreground"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -67,8 +67,8 @@ export default function TableOfContents({ chapters, currentPage, onNavigate, onC
                   }}
                   className={`w-full text-left px-3 py-2 rounded-lg transition-all flex items-center justify-between ${
                     isChapterCurrent
-                      ? 'bg-stone-700 dark:bg-stone-600 text-stone-50 font-semibold'
-                      : 'hover:bg-stone-200 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300'
+                      ? 'bg-primary text-primary-foreground font-semibold'
+                      : 'hover:bg-secondary text-foreground'
                   }`}
                 >
                   <div className="flex items-center gap-2 flex-1">
@@ -105,8 +105,8 @@ export default function TableOfContents({ chapters, currentPage, onNavigate, onC
                               onClick={() => onNavigate(section.page, section.id)}
                               className={`w-full text-left px-3 py-1.5 rounded-md transition-all text-sm ${
                                 isSectionCurrent
-                                  ? 'bg-amber-100 dark:bg-stone-700 text-stone-800 dark:text-stone-100 font-medium'
-                                  : 'hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-600 dark:text-stone-400'
+                                  ? 'bg-accent/30 text-foreground font-medium'
+                                  : 'hover:bg-secondary/50 text-muted-foreground'
                               }`}
                             >
                               <div className="flex items-center justify-between">
@@ -127,8 +127,8 @@ export default function TableOfContents({ chapters, currentPage, onNavigate, onC
       </div>
 
       {/* Current Location Info */}
-      <div className="p-4 border-t border-stone-300 dark:border-stone-700 bg-stone-100 dark:bg-stone-800">
-        <div className="text-xs text-stone-600 dark:text-stone-400">
+      <div className="p-4 border-t border-border bg-secondary">
+        <div className="text-xs text-muted-foreground">
           <div className="flex items-center gap-2">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />

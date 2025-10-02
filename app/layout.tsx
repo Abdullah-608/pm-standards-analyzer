@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { QueryProvider } from "@/components/providers/QueryProvider";
+import GlobalErrorHandler from "@/components/GlobalErrorHandler";
 
 const inter = Inter({ 
   subsets: ["latin"],
@@ -15,6 +16,11 @@ export const metadata: Metadata = {
   description: "Explore and compare project management standards with AI-powered insights. Browse PMBOK, PRINCE2, and ISO 21500.",
   keywords: ['project management', 'PMBOK', 'PRINCE2', 'ISO 21500', 'standards', 'comparison', 'AI'],
   authors: [{ name: 'PM Standards Hub' }],
+  icons: {
+    icon: '/favicon.svg',
+    shortcut: '/favicon.svg',
+    apple: '/favicon.svg',
+  },
   openGraph: {
     title: 'PM Standards Hub',
     description: 'AI-powered project management standards repository',
@@ -26,8 +32,8 @@ export const metadata: Metadata = {
     maximumScale: 5,
   },
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f5f5f4' },
-    { media: '(prefers-color-scheme: dark)', color: '#1c1917' }
+    { media: '(prefers-color-scheme: light)', color: '#fef3e2' },
+    { media: '(prefers-color-scheme: dark)', color: '#fef3e2' }
   ],
 };
 
@@ -37,8 +43,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={`${inter.variable} dark`}>
       <body className={`${inter.className} antialiased`}>
+        <GlobalErrorHandler />
         <QueryProvider>
           {children}
         </QueryProvider>
