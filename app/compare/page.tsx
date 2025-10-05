@@ -30,8 +30,15 @@ export default function ComparePage() {
       const uniqueKeywords = Array.from(new Set(allExtractedKeywords));
       const mergedTopics = getMergedTopics(uniqueKeywords);
       
-      setAllKeywords(mergedTopics);
-      console.log(`✅ Loaded ${mergedTopics.length} search topics (${uniqueKeywords.length} from content + popular topics)`);
+      // Only update if the keywords have actually changed
+      setAllKeywords(prevKeywords => {
+        if (prevKeywords.length !== mergedTopics.length || 
+            !prevKeywords.every((keyword, index) => keyword === mergedTopics[index])) {
+          console.log(`✅ Loaded ${mergedTopics.length} search topics (${uniqueKeywords.length} from content + popular topics)`);
+          return mergedTopics;
+        }
+        return prevKeywords;
+      });
     }
   }, [standards]);
 

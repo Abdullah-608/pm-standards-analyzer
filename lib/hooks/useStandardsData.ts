@@ -41,13 +41,13 @@ export function useAllStandards() {
     })),
   });
   
-  // Extract data for dependency tracking
+  // Create stable references for memoization
   const queryData = queries.map(q => q.data);
   const queryLoading = queries.map(q => q.isLoading);
   const queryError = queries.map(q => q.isError);
   const queryErrors = queries.map(q => q.error);
   
-  // Memoize the data array to prevent unnecessary re-renders
+  // Memoize the data array with proper dependency tracking
   const data = useMemo(() => {
     return queryData.filter(Boolean) as StructuredStandard[];
   }, [queryData]);

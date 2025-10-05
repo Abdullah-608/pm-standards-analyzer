@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { QueryProvider } from "@/components/providers/QueryProvider";
 import GlobalErrorHandler from "@/components/GlobalErrorHandler";
+import PDFLoadingStatus from "@/components/PDFLoadingStatus";
 
 const inter = Inter({ 
   subsets: ["latin"],
@@ -26,11 +27,12 @@ export const metadata: Metadata = {
     description: 'AI-powered project management standards repository',
     type: 'website',
   },
-  viewport: {
-    width: 'device-width',
-    initialScale: 1,
-    maximumScale: 5,
-  },
+};
+
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 5,
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#fef3e2' },
     { media: '(prefers-color-scheme: dark)', color: '#fef3e2' }
@@ -48,6 +50,7 @@ export default function RootLayout({
         <GlobalErrorHandler />
         <QueryProvider>
           {children}
+          <PDFLoadingStatus />
         </QueryProvider>
       </body>
     </html>

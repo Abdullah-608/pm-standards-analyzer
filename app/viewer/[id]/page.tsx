@@ -329,8 +329,6 @@ export default function ViewerPage() {
     );
   }
 
-  const pdfPath = `/books/${encodeURIComponent(book.filename)}`;
-
   return (
     <div className="min-h-screen bg-background flex flex-col h-screen">
       {/* Top Toolbar */}
@@ -606,7 +604,7 @@ export default function ViewerPage() {
             {/* PDF Viewer - Main Content */}
             <div className="flex-1 h-full overflow-hidden">
               <PDFViewer 
-                pdfUrl={pdfPath} 
+                bookId={book.id}
                 searchText={activeSearch}
                 currentPage={currentPage}
                 onPageChange={handlePageChange}

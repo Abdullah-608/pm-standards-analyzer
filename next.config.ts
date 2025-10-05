@@ -1,17 +1,19 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  
   // Enable experimental features for better performance
   experimental: {
     optimizePackageImports: ['framer-motion', 'lucide-react', 'react-pdf'],
+    webVitalsAttribution: ['CLS', 'LCP'],
   },
 
   // Compiler options
   compiler: {
     removeConsole: process.env.NODE_ENV === 'production',
   },
+
+  // Production optimizations
+  output: 'standalone',
 
   // Image optimization
   images: {
@@ -64,6 +66,24 @@ const nextConfig: NextConfig = {
           {
             key: 'Accept-Ranges',
             value: 'bytes',
+          },
+        ],
+      },
+      {
+        source: '/pdf.worker.min.mjs',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
+      {
+        source: '/_next/static/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable',
           },
         ],
       },

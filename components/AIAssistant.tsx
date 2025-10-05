@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Send, FileText, Sparkles, StopCircle } from 'lucide-react';
 
@@ -120,7 +120,7 @@ export default function AIAssistant({ currentPageText, currentPageNumber, bookTi
   };
 
   // Typing effect for AI responses
-  const typeMessage = async (text: string) => {
+  const typeMessage = useCallback(async (text: string) => {
     setIsTyping(true);
     setTypingText('');
     setShouldStopTyping(false);
@@ -133,13 +133,13 @@ export default function AIAssistant({ currentPageText, currentPageNumber, bookTi
         return;
       }
       setTypingText(text.substring(0, i));
-      await new Promise(resolve => setTimeout(resolve, 15)); // 15ms per character
+      await new Promise(resolve => setTimeout(resolve, 10)); // Faster typing - 10ms per character
     }
     
     setIsTyping(false);
     setMessages(prev => [...prev, { role: 'assistant', content: text }]);
     setTypingText('');
-  };
+  }, [shouldStopTyping]);
 
   // Stop typing/generation
   const handleStop = () => {
@@ -148,10 +148,139 @@ export default function AIAssistant({ currentPageText, currentPageNumber, bookTi
     setIsTyping(false);
   };
 
+  // Send message with context
+  const handleSendWithContext = useCallback(async (message: string) => {
+    setMessages(prev => [...prev, { role: 'user', content: message }]);
+    setIsLoading(true);
+
+    try {
+      const contextPrompt = contextAdded 
+        ? `Based on the page content I shared, ${message}`
+        : message;
+
+      // Use the context prompt with book context and ensure small responses
+      const prompt = contextPrompt === 'Test' 
+        ? `Please respond with a complete answer: "AI is working correctly and can provide full responses."`
+        : `You are a helpful AI assistant for project management standards. You are helping with ${bookTitle || 'this document'}. IMPORTANT: Keep your response very short and concise (maximum 2-3 sentences or bullet points). Be direct and to the point.\n\n${contextPrompt}`;
+
+      const requestBody = {
+        contents: [
+          {
+            parts: [
+              {
+                text: prompt,
+              },
+            ],
+          },
+        ],
+        generationConfig: {
+          temperature: 0.3,
+          topK: 40,
+          topP: 0.95,
+          maxOutputTokens: 300, // Reduced for small responses
+        },
+      };
+
+      // Sending request to Gemini API
+
+      // Use the exact same working model as geminiApi.ts
+      const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=AIzaSyB4HuxgBD8i1QUIdHHBa07CfqAuZgddJTw', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestBody),
+      });
+
+      if (!response.ok) {
+        let errorMessage = response.statusText;
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.error?.message || response.statusText;
+          console.error('API Error Data:', errorData);
+        } catch {
+          const errorText = await response.text();
+          errorMessage = errorText || response.statusText;
+        }
+        throw new Error(`Gemini API error: ${errorMessage}`);
+      }
+
+      const data = await response.json();
+      
+      let aiResponse = 'Sorry, I could not generate a response.';
+      
+      // Check for candidates array
+      if (data.candidates && data.candidates.length > 0) {
+        const candidate = data.candidates[0];
+        
+        // Check if candidate has finishReason
+        if (candidate.finishReason) {
+          if (candidate.finishReason === 'SAFETY') {
+            aiResponse = '⚠️ Response blocked by safety filters. Please rephrase your question.';
+          } else if (candidate.finishReason === 'RECITATION') {
+            aiResponse = '⚠️ Response blocked due to recitation concerns. Please try a different question.';
+          } else if (candidate.finishReason === 'OTHER') {
+            aiResponse = '⚠️ Response blocked for other reasons. Please try again.';
+          }
+        }
+        
+        // Check for content
+        if (candidate.content && candidate.content.parts && candidate.content.parts.length > 0) {
+          const text = candidate.content.parts[0].text;
+          if (text && text.trim()) {
+            aiResponse = text.trim();
+          }
+        }
+      }
+      
+      // If we still have the fallback message, check for other possible response structures
+      if (aiResponse === 'Sorry, I could not generate a response.') {
+        // Try alternative response structure
+        if (data.text) {
+          aiResponse = data.text;
+        } else if (data.response) {
+          aiResponse = data.response;
+        } else if (data.result) {
+          aiResponse = data.result;
+        } else if (data.error) {
+          aiResponse = `API Error: ${data.error.message || 'Unknown error'}`;
+        } else {
+          aiResponse = '⚠️ No response generated. The API returned an empty response. This might be due to quota limits or content filtering.';
+        }
+      }
+      
+      setIsLoading(false);
+      await typeMessage(aiResponse);
+      setContextAdded(false);
+    } catch (error) {
+      setIsLoading(false);
+      
+      let errorMessage = 'Sorry, there was an error processing your request.';
+      
+      if (error instanceof Error) {
+        if (error.message.includes('API request failed')) {
+          errorMessage = '⚠️ API request failed. Please check your internet connection and try again.';
+        } else if (error.message.includes('quota') || error.message.includes('limit')) {
+          errorMessage = '⚠️ API quota exceeded. Please try again later.';
+        } else if (error.message.includes('key') || error.message.includes('auth')) {
+          errorMessage = '⚠️ API authentication issue. Please contact support.';
+        } else {
+          errorMessage = `⚠️ Error: ${error.message}`;
+        }
+      }
+      
+      setMessages(prev => [...prev, { 
+        role: 'assistant', 
+        content: errorMessage
+      }]);
+      setContextAdded(false);
+    }
+  }, [contextAdded, bookTitle, typeMessage]);
+
   // Add current page context
-  const addPageContext = () => {
+  const addPageContext = useCallback(() => {
     if (currentPageText) {
-      const contextMessage = `📄 Page ${currentPageNumber} Content:\n${currentPageText.substring(0, 1000)}${currentPageText.length > 1000 ? '...' : ''}`;
+      const contextMessage = `📄 Page ${currentPageNumber} Content:\n${currentPageText}`;
       setMessages(prev => [...prev, { 
         role: 'user', 
         content: contextMessage
@@ -163,50 +292,7 @@ export default function AIAssistant({ currentPageText, currentPageNumber, bookTi
         handleSendWithContext('Please analyze this content and provide key insights.');
       }, 100);
     }
-  };
-
-  // Send message with context
-  const handleSendWithContext = async (message: string) => {
-    setMessages(prev => [...prev, { role: 'user', content: message }]);
-    setIsLoading(true);
-
-    try {
-      const contextPrompt = contextAdded 
-        ? `Based on the page content I shared, ${message}`
-        : message;
-
-      const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=AIzaSyB4HuxgBD8i1QUIdHHBa07CfqAuZgddJTw', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{
-            parts: [{
-              text: `You are a helpful AI assistant for project management standards. You are helping with ${bookTitle || 'a document'}.\n\nIMPORTANT: Keep your response concise and well-formatted. Use markdown formatting:\n- Use **bold** for important terms\n- Use *italic* for emphasis\n- Use ## for section headers\n- Use - for bullet points\n- Keep answers brief (3-5 sentences or short bullet points)\n\n${contextPrompt}`
-            }]
-          }],
-          generationConfig: {
-            temperature: 0.7,
-            maxOutputTokens: 500,
-          }
-        })
-      });
-
-      const data = await response.json();
-      const aiResponse = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Sorry, I could not generate a response.';
-      
-      setIsLoading(false);
-      await typeMessage(aiResponse);
-      setContextAdded(false);
-    } catch (error) {
-      console.error('AI Error:', error);
-      setIsLoading(false);
-      setMessages(prev => [...prev, { 
-        role: 'assistant', 
-        content: 'Sorry, there was an error processing your request.' 
-      }]);
-      setContextAdded(false);
-    }
-  };
+  }, [currentPageText, currentPageNumber, handleSendWithContext]);
 
   // Send regular message to AI
   const handleSend = async () => {
@@ -279,6 +365,12 @@ export default function AIAssistant({ currentPageText, currentPageNumber, bookTi
                   <Sparkles className="w-12 h-12 mx-auto mb-4 text-primary" />
                   <p className="font-medium">Start a conversation!</p>
                   <p className="text-sm mt-2">Ask me anything about {bookTitle || 'this document'}</p>
+                  <button
+                    onClick={() => handleSendWithContext('Test')}
+                    className="mt-4 px-4 py-2 bg-primary/10 hover:bg-primary/20 text-primary rounded-lg text-sm transition-colors"
+                  >
+                    Test AI Response
+                  </button>
                 </div>
               )}
 
@@ -388,11 +480,11 @@ export default function AIAssistant({ currentPageText, currentPageNumber, bookTi
               )}
 
               <div className="flex flex-col gap-2">
-                <textarea
+                  <textarea
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyPress={handleKeyPress}
-                  placeholder="Type your question here..."
+                  placeholder="Ask a quick question (I'll give short answers)..."
                   disabled={isLoading || isTyping}
                   className="w-full px-4 py-3 bg-background border-2 border-border rounded-xl text-foreground placeholder-muted-foreground focus:ring-2 focus:ring-primary focus:border-primary resize-none min-h-[70px] max-h-[150px] disabled:opacity-50"
                   rows={3}

@@ -4,9 +4,12 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "next build --turbopack",
+    "build": "next build",
+    "build:prod": "NODE_ENV=production next build",
     "start": "next start",
+    "start:prod": "NODE_ENV=production next start",
     "lint": "eslint",
+    "lint:fix": "eslint --fix",
     "extract-pmbok": "node scripts/extractPMBOK.js",
     "extract-prince2": "node scripts/extractPRINCE2.js",
     "extract-iso": "node scripts/extractISO.js",

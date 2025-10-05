@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Document, Page, pdfjs } from 'react-pdf';
-import type { PDFDocumentProxy } from 'pdfjs-dist';
+import { usePDFCache } from '@/lib/hooks/usePDFCache';
+import { books } from '@/lib/books';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
 import 'react-pdf/dist/Page/TextLayer.css';
 
@@ -20,7 +21,7 @@ const documentOptions = {
 };
 
 interface PDFViewerProps {
-  pdfUrl: string;
+  bookId: string; // Changed from pdfUrl to bookId
   searchText: string;
   onNavigateNext?: () => void;
   onNavigatePrev?: () => void;
@@ -31,69 +32,47 @@ interface PDFViewerProps {
 }
 
 export default function PDFViewer({ 
-  pdfUrl, 
+  bookId, 
   searchText,
   currentPage = 1,
   onPageChange,
   onLoadComplete,
   onSearchComplete
 }: PDFViewerProps) {
-  const [numPages, setNumPages] = useState<number>(0);
   const [scale, setScale] = useState<number>(0.5); // Default 50% zoom for faster loading
-  const [pdfDocument, setPdfDocument] = useState<PDFDocumentProxy | null>(null);
-  const [loadProgress, setLoadProgress] = useState<number>(0);
-  const [, setIsLoading] = useState(true);
   const [abortController, setAbortController] = useState<AbortController>(() => new AbortController());
+  
+  const [loadProgress, setLoadProgress] = useState<number>(0);
+  const [numPages, setNumPages] = useState<number>(0);
+  const [pdfDocument, setPdfDocument] = useState<unknown>(null);
+  
+  // Get the PDF URL
+  const book = books.find(b => b.id === bookId);
+  const pdfUrl = book ? `/books/${book.filename}` : '';
+  
+  // Use cached PDF data for metadata (preloading info)
+  const { isLoaded: isPDFPreloaded } = usePDFCache(bookId);
 
-  // Cleanup on unmount - stop loading PDF and cancel any ongoing operations
+  // Cleanup on unmount - cancel any ongoing operations
   useEffect(() => {
     return () => {
       // Cancel any ongoing operations
       abortController.abort();
-      
-      // Cleanup PDF document
-      if (pdfDocument) {
-        try {
-          pdfDocument.cleanup();
-          pdfDocument.destroy();
-        } catch (error) {
-          // Ignore cleanup errors
-          console.warn('PDF cleanup warning:', error);
-        }
-      }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pdfDocument]);
+  }, [abortController]);
 
-  // Reset states when pdfUrl changes (switching books)
+  // Reset abort controller when bookId changes
   useEffect(() => {
-    setIsLoading(true);
-    setLoadProgress(0);
-    setNumPages(0);
-    setPdfDocument(null);
-    
-    // Create new abort controller for new PDF
     const newAbortController = new AbortController();
     setAbortController(newAbortController);
     
-    // Cleanup function to cancel operations when pdfUrl changes or component unmounts
+    // Cleanup function to cancel operations when bookId changes or component unmounts
     return () => {
       newAbortController.abort();
     };
-  }, [pdfUrl]);
+  }, [bookId]);
 
-  function onDocumentLoadSuccess({ numPages }: { numPages: number }) {
-    setNumPages(numPages);
-    setIsLoading(false);
-    setLoadProgress(100);
-    if (onLoadComplete) {
-      onLoadComplete(numPages);
-    }
-  }
-
-  async function onDocumentLoad(pdf: PDFDocumentProxy) {
-    setPdfDocument(pdf);
-  }
+  // PDF load completion is now handled by react-pdf's onLoadSuccess callback
 
   // Download PDF handler
   const handleDownloadPDF = () => {
@@ -105,11 +84,10 @@ export default function PDFViewer({
     document.body.removeChild(link);
   };
 
-  // Search all pages when searchText changes
-  async function searchPDF(searchTerm: string) {
+  // Search all pages when searchText changes - memoized for performance
+  const searchPDF = useCallback(async (searchTerm: string) => {
     if (!pdfDocument || !searchTerm || !onSearchComplete) return;
     
-    console.log('🔍 Starting search for:', searchTerm, 'across', numPages, 'pages');
     const matchingPages: number[] = [];
     const normalizedSearch = searchTerm.toLowerCase();
 
@@ -117,37 +95,32 @@ export default function PDFViewer({
       try {
         // Check if operation was aborted
         if (abortController.signal.aborted) {
-          console.log('⚠️ Search aborted at page', pageNum);
           return;
         }
 
-        const page = await pdfDocument.getPage(pageNum);
+        const page = await (pdfDocument as { getPage: (pageNum: number) => Promise<{ getTextContent: () => Promise<{ items: unknown[] }> }> }).getPage(pageNum);
         const textContent = await page.getTextContent();
         const pageText = textContent.items
-          .map((item) => (item as {str: string}).str)
+          .map((item: unknown) => (item as {str: string}).str)
           .join(' ')
           .toLowerCase();
 
         if (pageText.includes(normalizedSearch)) {
           matchingPages.push(pageNum);
-          console.log('✅ Match found on page', pageNum);
         }
       } catch (error) {
         if (error instanceof Error && error.name === 'AbortError') {
-          // Operation was cancelled, exit gracefully
-          console.log('⚠️ Search cancelled');
           return;
         }
-        console.error(`Error searching page ${pageNum}:`, error);
+        // Continue searching other pages on error
       }
     }
 
     // Only complete if not aborted
     if (!abortController.signal.aborted) {
-      console.log('✅ Search complete! Found', matchingPages.length, 'matching pages:', matchingPages);
       onSearchComplete(matchingPages);
     }
-  }
+  }, [pdfDocument, numPages, onSearchComplete, abortController]);
 
   // Trigger search when searchText changes
   useEffect(() => {
@@ -157,30 +130,30 @@ export default function PDFViewer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchText, pdfDocument, numPages]);
 
-  const handleItemClick = ({ pageNumber }: { pageNumber: string | number }) => {
+  const handleItemClick = useCallback(({ pageNumber }: { pageNumber: string | number }) => {
     const page = typeof pageNumber === 'string' ? parseInt(pageNumber) : pageNumber;
     if (onPageChange) {
       onPageChange(page);
     }
-  };
+  }, [onPageChange]);
 
-  const goToPreviousPage = () => {
+  const goToPreviousPage = useCallback(() => {
     const newPage = Math.max(1, currentPage - 1);
     if (onPageChange) onPageChange(newPage);
-  };
+  }, [currentPage, onPageChange]);
 
-  const goToNextPage = () => {
+  const goToNextPage = useCallback(() => {
     const newPage = Math.min(numPages, currentPage + 1);
     if (onPageChange) onPageChange(newPage);
-  };
+  }, [currentPage, numPages, onPageChange]);
 
-  const zoomIn = () => {
+  const zoomIn = useCallback(() => {
     setScale(prev => Math.min(2.0, prev + 0.1));
-  };
+  }, []);
 
-  const zoomOut = () => {
+  const zoomOut = useCallback(() => {
     setScale(prev => Math.max(0.3, prev - 0.1));
-  };
+  }, []);
 
   // Simplified text renderer for search highlighting
   const customTextRenderer = (textItem: { str: string }) => {
@@ -291,12 +264,14 @@ export default function PDFViewer({
       <div className="flex-1 overflow-y-auto overflow-x-auto bg-background p-4" style={{ height: 'calc(100vh - 250px)' }}>
         <div className="flex justify-center min-h-full">
         <Document
-          file={pdfUrl}
+          file={pdfUrl} // Always use URL, caching happens at PDF.js level
           onLoadSuccess={(pdf) => {
-            onDocumentLoadSuccess(pdf);
-            // @ts-expect-error - Type conflict between react-pdf and pdfjs-dist versions
-            onDocumentLoad(pdf);
+            setPdfDocument(pdf);
+            setNumPages(pdf.numPages);
             setLoadProgress(100);
+            if (onLoadComplete) {
+              onLoadComplete(pdf.numPages);
+            }
           }}
           onLoadProgress={({ loaded, total }) => {
             const percent = Math.round((loaded / total) * 100);
@@ -308,16 +283,20 @@ export default function PDFViewer({
             <div className="text-center py-20">
               <div className="animate-spin w-16 h-16 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
               <p className="text-foreground font-semibold text-lg mb-2">
-                Loading PDF... {loadProgress > 0 && `${loadProgress}%`}
+                {isPDFPreloaded ? 'Rendering PDF...' : 'Loading PDF...'} 
+                {loadProgress > 0 && ` ${loadProgress}%`}
               </p>
-              <div className="w-64 h-2 bg-secondary rounded-full mx-auto overflow-hidden">
-                <div 
-                  className="h-full bg-gradient-to-r from-primary to-accent transition-all duration-300"
-                  style={{ width: `${loadProgress}%` }}
-                />
-              </div>
+              {!isPDFPreloaded && (
+                <div className="w-64 h-2 bg-secondary rounded-full mx-auto overflow-hidden">
+                  <div 
+                    className="h-full bg-gradient-to-r from-primary to-accent transition-all duration-300"
+                    style={{ width: `${loadProgress}%` }}
+                  />
+                </div>
+              )}
               <p className="text-xs text-muted-foreground mt-4">
-                Large files may take a minute. Please wait...
+                {isPDFPreloaded ? '✅ PDF preloaded - rendering pages...' : 
+                 'Large files may take a minute. Please wait...'}
               </p>
             </div>
           }
